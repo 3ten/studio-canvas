@@ -1,0 +1,28 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+module.exports=async function testBridge(request,call){
+ const resource=(await request('resources/read',{uri:'ui://studio/board.html'})).contents[0].text;
+ const view=await call('view');
+ assert.equal(view._meta.studioCanvas,1);
+ assert.ok(!view._meta.studioHTML.includes('ws://127.0.0.1'));
+ assert.equal((await call('view',{offline:true}))._meta.studioCanvas,undefined);
+ let handler,child,frame,patch,received;
+ const host={postMessage(m){if(m.method==='tools/call')patch=m}};
+ const parent={postMessage:data=>handler({source:frame.contentWindow,data})};
+ const document={createElement:()=>({contentWindow:{postMessage:data=>child({source:parent,data})}}),body:{replaceChildren:f=>frame=f}};
+ vm.runInNewContext(resource.split('<script>')[1].split('</script>')[0],{parent:host,document,addEventListener:(_,fn)=>handler=fn,setTimeout,clearTimeout});
+ const notify=data=>handler({source:host,data:{jsonrpc:'2.0',...data}});
+ notify({id:1,result:{hostCapabilities:{serverTools:{}}}});
+ notify({method:'ui/notifications/tool-result',params:view});
+ const window={},status={style:{}},project={marks:[],revision:0,live:{bridge:true,key:'test'}};
+ vm.runInNewContext(fs.readFileSync('studio/static/live.js','utf8'),{window,parent,addEventListener:(type,fn)=>{if(type==='message')child=fn},setInterval:()=>0});
+ const sync=window.connectStudioComments(project,{busy:()=>false,receiveMarks:p=>received=p},status,()=>{});
+ handler({source:{},data:{studio:'patch',ops:[{}],seq:10}});
+ assert.equal(patch,undefined);
+ sync([],[{id:'one',type:'comment',text:'From chat',x:10,y:15,artifact:1,version:1}]);
+ assert.equal(patch.params.name,'canvas_patch_comments');
+ assert.equal(patch.params.arguments.canvas,1);
+ notify({id:patch.id,result:await request(patch.method,patch.params)});
+ assert.equal(received.revision,1);
+ assert.equal(JSON.parse((await call('get_feedback')).content[0].text).comments[0].text,'From chat');
+ console.log('MCP App bridge → database → feedback OK');
+};

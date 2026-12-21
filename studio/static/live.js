@@ -49,7 +49,8 @@
       if(blocked||!queue.length||flight)return;
       if(!ready){report('Нет связи · комментарии ждут отправки');return}
       flight=++seq;
-      socket.send(JSON.stringify({seq,ops:queue[0]}));
+      if(project.live.bridge)parent.postMessage({studio:'patch',seq,ops:queue[0]},'*');
+      else socket.send(JSON.stringify({seq,ops:queue[0]}));
       report('Сохраняю комментарии…');
     }
     function reconnect(){
@@ -62,8 +63,13 @@
       if(stopped)return;
       try{socket=new WebSocket(url)}catch{return reconnect()}
       socket.onopen=()=>socket.send(JSON.stringify({key}));
-      socket.onmessage=e=>{
-        const msg=JSON.parse(e.data);
+      socket.onmessage=e=>receive(JSON.parse(e.data));
+      socket.onclose=e=>{
+        if(e.code===1008){stopped=true;report('Ссылка истекла · откройте новый холст или скопируйте замечания')}
+        reconnect();
+      };
+    }
+    function receive(msg){
         ready=true;retry=500;
         if(msg.ack&&msg.ack===flight){
           flight=null;
@@ -77,12 +83,13 @@
           apply();report(msg.ack?'Комментарии сохранены':'Комментарии синхронизируются');
         }
       };
-      socket.onclose=e=>{
-        if(e.code===1008){stopped=true;report('Ссылка истекла · откройте новый холст или скопируйте замечания')}
-        reconnect();
-      };
-    }
-    report('Подключаю комментарии…');connect();
+
+    if(project.live.bridge){
+      addEventListener('message',e=>{
+        if(e.source===parent&&e.data?.studio==='state'&&flight&&e.data.ack===flight)receive(e.data);
+      });
+      ready=true;report('Комментарии через MCP');send();
+    }else{report('Подключаю комментарии…');connect()}
     const timer=setInterval(apply,300);
     addEventListener('pagehide',()=>{stopped=true;clearInterval(timer);socket?.close()},{once:true});
     return (before,after)=>{

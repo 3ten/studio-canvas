@@ -23,7 +23,7 @@ async function request(method,params){
 }
 (async()=>{
  const call=(name,args={})=>request('tools/call',{name:'canvas_'+name,arguments:args});
- const list=await request('tools/list',{});assert.equal(list.tools.length,25);
+ const list=await request('tools/list',{});assert.equal(list.tools.length,26);
  await call('add_frame',{title:'Shared',kind:'html',content:'<h1>demo</h1>'});
  const href=JSON.parse((await call('open')).content[0].text).url;
  const origin=new URL(href).origin;
@@ -39,6 +39,7 @@ async function request(method,params){
  assert.ok(after.revision>before.revision);assert.equal(after.projects.length,2);
  assert.ok((await request('resources/read',{uri:'ui://studio/board.html'})).contents[0].text.includes('ui/initialize'));
  assert.ok((await call('view'))._meta.studioHTML.includes('Shared'));
+ await require('./bridge.test.cjs')(request,call);
  assert.equal(init('uninstall').match(/: updated/g).length,9);
  console.log('9 config adapters, idempotency, uninstall, MCP, CLI, browser login, change revision and Apps resource OK');
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>child.stdin.end());

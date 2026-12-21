@@ -1,8 +1,8 @@
 {
-  "studio-canvas-darwin-amd64": "2887e9e346bdfe9296c87848b4022b5d82b92b600740ab1587844f7ab041e4c1",
-  "studio-canvas-darwin-arm64": "e8b943b70783534b64171f2128e28a9500641d99d8bd3535b0b5f9530a3f2e06",
-  "studio-canvas-linux-amd64": "76647970f5745e21c530409e184b0e04f7984128232ed5ede8a304c5b5cf94bc",
-  "studio-canvas-linux-arm64": "c5e2d9b8f61e7695592aff71ea2c6e01dbab6bdc1f191bb944f7047041f84b2f",
-  "studio-canvas-windows-amd64.exe": "f958377b20a311e2661f1d25a3e4b0fc5020d3e3d38f7e7109e9426e22310269",
-  "studio-canvas-windows-arm64.exe": "f4964f5b37b8c322e4fe83526d586bff5db8f9b7337169c296a3ee44b9818847"
+  "studio-canvas-darwin-amd64": "77267eba0ab3aa63245f90041e69056010c3114d38665dd71829c86b985a612b",
+  "studio-canvas-darwin-arm64": "1f2d41a876319cda5a16e81a9c9692baf99dea7319339e9e7302fa0ff5e627b1",
+  "studio-canvas-linux-amd64": "8cc335d48a3ee6ba7b7eef7df0f806c667eb12acc7b92b5b596f366344df38da",
+  "studio-canvas-linux-arm64": "9ed68d94d476edc7332074c8bea84422fa513b37e76039ef606c6444a9943e66",
+  "studio-canvas-windows-amd64.exe": "1422dd76af1c3b6b555c1fbe91a01fe67f6e34d13e44ce11f7b071ceefe14b8c",
+  "studio-canvas-windows-arm64.exe": "c8ab72d31a386fb75dd9396f81498d11634b118d0ea1e382fa08b294767fff5d"
 }

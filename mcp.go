@@ -78,6 +78,10 @@ func (s store) call(cfg []string, name string, m M) any {
 			fail(400, "Team only")
 		}
 		return s.reviewLink(pid, "ws"+strings.TrimPrefix(teamOrigin(), "http"))
+	case "canvas_patch_comments":
+		var ops []M
+		check(json.Unmarshal([]byte(encode(m["ops"])), &ops))
+		return s.patchComments(pid, ops)
 	case "canvas_branch":
 		return s.branch(uid, pid, m)
 	case "canvas_design_system":
@@ -148,7 +152,7 @@ func (s store) call(cfg []string, name string, m M) any {
 				if livePort != "" && m["offline"] != true {
 					b["live"] = s.reviewLink(pid, "ws://127.0.0.1:"+livePort)
 				}
-				return M{"path": exportBoard(b, scope)}
+				return M{"path": exportBoard(b, scope), "canvas": pid}
 			}
 		}
 	case "canvas_add_frame", "canvas_screenshot":
@@ -194,7 +198,7 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 	params, _ := msg["params"].(M)
 	switch msg["method"] {
 	case "initialize":
-		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}, "resources": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "Use canvas_read first. Save frames and show canvas_view in MCP Apps, canvas_render for HTML, or canvas_open for a private interactive browser link. In T3 use canvas_render then html_preview/html_render. If sockets are blocked provide a private canvas_open link for synced comments. Use offline=true before sharing exports. Never include secrets. Build one HTML layout using CSS variables --studio-bg, --studio-surface, --studio-text, --studio-accent, --studio-radius and --studio-font with fallbacks for native theme comparison."}
+		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}, "resources": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "Use canvas_read first. Save frames and show canvas_view in MCP Apps, canvas_render for HTML, or canvas_open for a private interactive browser link. For live comments in T3 use canvas_view (native MCP App). Use canvas_render then html_preview/html_render for standalone snapshots. If sockets are blocked provide a private canvas_open link for synced comments. Use offline=true before sharing exports. Never include secrets. Build one HTML layout using CSS variables --studio-bg, --studio-surface, --studio-text, --studio-accent, --studio-radius and --studio-font with fallbacks for native theme comparison."}
 	case "ping":
 		out["result"] = M{}
 	case "resources/list":
@@ -213,6 +217,13 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 		args, _ := params["arguments"].(M)
 		name := field(params, "name", 64)
 		inline := name == "canvas_view"
+		bridge := inline && args["offline"] != true
+		if inline {
+			if args == nil {
+				args = M{}
+			}
+			args["offline"] = true
+		}
 		if inline {
 			name = "canvas_render"
 		}
@@ -227,7 +238,7 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 				if args["offline"] != true {
 					board["live"] = remoteCall("canvas_review_link", args)
 				}
-				result = M{"path": exportBoard(board, encode(args["canvas"]))}
+				result = M{"path": exportBoard(board, encode(args["canvas"])), "canvas": args["canvas"]}
 			} else {
 				result = remoteCall(name, args)
 			}
@@ -236,7 +247,11 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 		}
 		if inline {
 			path := result.(M)["path"].(string)
-			out["result"] = M{"_meta": M{"studioHTML": string(must(os.ReadFile(path)))}, "content": []M{{"type": "text", "text": encode(result)}}}
+			meta := M{"studioHTML": string(must(os.ReadFile(path)))}
+			if bridge {
+				meta["studioCanvas"] = result.(M)["canvas"]
+			}
+			out["result"] = M{"_meta": meta, "content": []M{{"type": "text", "text": encode(result)}}}
 			return
 		}
 		out["result"] = M{"content": []M{{"type": "text", "text": encode(result)}}}
@@ -265,7 +280,7 @@ func runMCP(db *sqlx.DB, cfg []string) {
 		}
 		if _, ok := msg["id"]; ok {
 			params, _ := msg["params"].(M)
-			if msg["method"] == "tools/call" && (params["name"] == "canvas_open" || params["name"] == "canvas_render" || params["name"] == "canvas_view") && srv == nil && os.Getenv("STUDIO_TEAM_URL") == "" {
+			if msg["method"] == "tools/call" && (params["name"] == "canvas_open" || params["name"] == "canvas_render") && srv == nil && os.Getenv("STUDIO_TEAM_URL") == "" {
 				var port string
 				var err error
 				srv, port, err = browserServer(db)

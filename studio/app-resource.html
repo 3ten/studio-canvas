@@ -1,34 +1,52 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}iframe{width:100%;height:590px;border:none}</style>
 <div id="waiting">Studio Canvas</div>
 <script>
-let frame,seq=1,pending=0;
+let frame,canvas,seq=1,available=false;
+const requests=new Map();
 const send=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
+function finish(id,result){
+ const request=requests.get(id);
+ if(!request)return;
+ requests.delete(id);clearTimeout(request.timer);
+ if(frame!==request.frame)return;
+ let state;
+ try{
+   if(result&&!result.isError)state=JSON.parse(result.content[0].text);
+   if(!Number.isInteger(state?.revision)||!Array.isArray(state.comments))throw Error();
+ }catch{
+   state={error:result?.isError?result.content?.[0]?.text||'Ошибка MCP':'Нет подтверждения от T3. Скопируйте замечания'};
+ }
+ frame.contentWindow.postMessage({studio:'state',...state,ack:request.ack},'*');
+}
 addEventListener('message',e=>{
- if(frame&&e.source===frame.contentWindow&&e.data?.studio==='feedback'&&!pending){
-   const {canvas,revision,comments}=e.data;
-   pending=++seq;
-   send({id:pending,method:'tools/call',params:{name:'canvas_import_feedback',arguments:{canvas,revision,comments}}});
-   const id=pending;
-   setTimeout(()=>{if(pending===id){pending=0;frame.contentWindow.postMessage({studio:'saved'},'*')}},30000);
+ if(frame&&e.source===frame.contentWindow&&e.data?.studio==='patch'){
+   if(!available||!Number.isInteger(canvas)||requests.size)return;
+   const {ops,seq:ack}=e.data;
+   if(!Array.isArray(ops)||!ops.length||!Number.isInteger(ack))return;
+   const id=++seq;
+   requests.set(id,{frame,ack,timer:setTimeout(()=>finish(id),30000)});
+   send({id,method:'tools/call',params:{name:'canvas_patch_comments',arguments:{canvas,ops}}});
    return;
  }
  if(e.source!==parent||e.data?.jsonrpc!=='2.0')return;
  const m=e.data;
- if(pending&&m.id===pending){
-   pending=0;let revision;
-   try{if(!m.result.isError)revision=JSON.parse(m.result.content[0].text).revision}catch{}
-   frame.contentWindow.postMessage({studio:'saved',revision},'*');
+ if(m.id===1&&m.result){
+   available=!!m.result.hostCapabilities?.serverTools;
+   send({method:'ui/notifications/initialized',params:{}});
  }
- if(m.id===1&&m.result)send({method:'ui/notifications/initialized',params:{}});
+ if(requests.has(m.id))finish(m.id,m.result);
+ if(m.method==='ui/resource-teardown'){send({id:m.id,result:{}});return}
  if(m.method==='ui/notifications/tool-result'){
-   const html=m.params?._meta?.studioHTML;
-   if(typeof html!=='string')return;
-   pending=0;frame=document.createElement('iframe');
-   frame.onload=()=>frame.contentWindow.postMessage({studio:'ready'},'*');
-   frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=html;
+   const meta=m.params?._meta;
+   if(typeof meta?.studioHTML!=='string')return;
+   for(const r of requests.values())clearTimeout(r.timer);
+   requests.clear();canvas=meta.studioCanvas;
+   frame=document.createElement('iframe');
+   frame.onload=()=>{if(available&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas},'*')};
+   frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=meta.studioHTML;
    document.body.replaceChildren(frame);
    send({method:'ui/notifications/size-changed',params:{height:600}});
  }
 });
-send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.0'},appCapabilities:{}}});
+send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.1'},appCapabilities:{}}});
 </script>

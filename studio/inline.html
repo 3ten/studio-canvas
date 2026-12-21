@@ -12,29 +12,17 @@ dialog iframe{width:100%;height:405px;border:none;background:white}dialog button
 <span id="status" role="status">Изменения остаются в этом окне</span></div><dialog><button>Закрыть</button><section></section></dialog>
 <script>@@CANVAS@@
 const project=@@PROJECT@@;
-let bridge=false,pending=[],sync;
+let sync;
 addEventListener('message',e=>{
- if(e.source!==parent||parent===window)return;
- if(e.data?.studio==='ready'&&!project.live){
-   bridge=true;document.getElementById('feedback').textContent='Отправить замечания';
- }else if(e.data?.studio==='saved'&&pending.length){
-   const ok=Number.isInteger(e.data.revision);
-   if(ok){project.revision=e.data.revision;pending.forEach(id=>initialComments.add(id))}
-   else bridge=false;
-   pending=[];document.getElementById('feedback').disabled=false;
-   document.getElementById('status').textContent=ok?'Замечания отправлены':'Отправка не подтверждена. Нажмите ещё раз для копирования';
- }
+ if(e.source!==parent||parent===window||sync||e.data?.studio!=='ready'||e.data.canvas!==project.id)return;
+ project.live={bridge:true,key:'mcp-'+project.viewScope};
+ startSync();
 });
 const initialComments=new Set((project.marks||[]).map(m=>m.id));
 document.getElementById('feedback').onclick=()=>{
  const comments=(project.marks||[]).filter(m=>m.type==='comment'&&!initialComments.has(m.id)&&m.text);
  const label=document.getElementById('status');
  if(!comments.length){label.textContent='Новых замечаний нет';return}
- if(bridge){
-   pending=comments.map(c=>c.id);document.getElementById('feedback').disabled=true;
-   parent.postMessage({studio:'feedback',canvas:project.id,revision:project.revision,comments},'*');
-   label.textContent='Отправка…';return;
- }
  let text=document.getElementById('notes');
  if(!text){text=document.createElement('textarea');text.id='notes';text.style.cssText='position:absolute;bottom:60px;left:5%;width:90%;height:100px;z-index:100';document.body.append(text)}
  text.value=JSON.stringify({canvas:project.id,revision:project.revision,comments});
@@ -74,7 +62,8 @@ const board=window.StudioCanvas(document.getElementById('board'),{
   }
 });
 board.update(project);
-if(project.live){
+if(project.live)startSync();
+function startSync(){
  document.getElementById('feedback').textContent='Копировать замечания';
  sync=window.connectStudioComments(project,board,document.getElementById('status'),comments=>{
    initialComments.clear();for(const c of comments)initialComments.add(c.id);

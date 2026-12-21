@@ -508,7 +508,7 @@
   },
   {
     "name": "canvas_view",
-    "description": "Private interactive review with temporary comment access. Use offline=true for public exports. Show an interactive snapshot in MCP Apps. Returns a standalone HTML path for other clients.",
+    "description": "Open a native MCP App in T3 with automatic comment saving through the host. offline=true disables saving.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -589,6 +589,36 @@
         "path"
       ],
       "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_patch_comments",
+    "description": "Save comment changes from the embedded review, checking each previous value.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "canvas",
+        "ops"
+      ],
+      "additionalProperties": false
+    },
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
     }
   }
 ]

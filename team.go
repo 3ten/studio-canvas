@@ -92,7 +92,7 @@ func teamAgent(db *sqlx.DB, w http.ResponseWriter, r *http.Request) {
 		fail(400, "Invalid request")
 	}
 	switch req.Name {
-	case "canvas_review_link", "canvas_read", "canvas_create", "canvas_add_frame", "canvas_update_frame", "canvas_restore", "canvas_get_feedback", "canvas_resolve_comment", "canvas_import_feedback", "canvas_set_status", "canvas_move_frame", "canvas_create_section", "canvas_connect", "canvas_disconnect", "canvas_source", "canvas_get_selection", "canvas_branch", "canvas_design_system":
+	case "canvas_patch_comments", "canvas_review_link", "canvas_read", "canvas_create", "canvas_add_frame", "canvas_update_frame", "canvas_restore", "canvas_get_feedback", "canvas_resolve_comment", "canvas_import_feedback", "canvas_set_status", "canvas_move_frame", "canvas_create_section", "canvas_connect", "canvas_disconnect", "canvas_source", "canvas_get_selection", "canvas_branch", "canvas_design_system":
 	default:
 		fail(400, "Tool unavailable on team server")
 	}
