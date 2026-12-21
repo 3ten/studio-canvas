@@ -11,7 +11,7 @@
     return ops;
   }
   window.studioCommentChanges=changes;
-  window.connectStudioComments=function(project,board,status,confirmed){
+  window.connectStudioComments=function(project,board,status,confirmed,update=()=>{}){
     const {url,key}=project.live;
     let socket,ready=false,seq=0,flight=null,retry=500,remote=null,stopped=false,blocked=false;
     const queue=[];
@@ -45,25 +45,43 @@
       }
       remote=null;
     }
-    function send(){
+    let batch=false;
+    function refresh(){
+      update(queue.reduce((n,ops)=>n+ops.length,0),!!flight,batch,blocked);
+    }
+    function send(force=false){
+      refresh();
+      if(batch&&!force&&queue.length&&!flight&&!blocked){report('Черновик · ещё не отправлено');return}
       if(blocked||!queue.length||flight)return;
       if(!ready){report('Нет связи · комментарии ждут отправки');return}
-      flight=++seq;
+      flight=++seq;refresh();
       if(project.live.bridge)parent.postMessage({studio:'patch',seq,ops:queue[0]},'*');
       else socket.send(JSON.stringify({seq,ops:queue[0]}));
       report('Сохраняю комментарии…');
     }
+    let handshake;
+    function useBridge(){
+      if(stopped||project.live.bridge)return;
+      project.live.bridge=true;
+      clearTimeout(handshake);
+      if(socket){socket.onclose=socket.onmessage=socket.onopen=null;socket.close()}
+      flight=null;ready=true;
+      report('WebSocket недоступен · отправка через MCP');
+      send();
+    }
     function reconnect(){
       ready=false;flight=null;
       if(stopped)return;
+      if(project.live.fallback)return useBridge();
       report(queue.length?'Не сохранено · скопируйте замечания':'Нет связи · повторяю подключение');
       setTimeout(connect,retry);retry=Math.min(15000,retry*2);
     }
     function connect(){
       if(stopped)return;
       try{socket=new WebSocket(url)}catch{return reconnect()}
+      if(project.live.fallback)handshake=setTimeout(useBridge,4000);
       socket.onopen=()=>socket.send(JSON.stringify({key}));
-      socket.onmessage=e=>receive(JSON.parse(e.data));
+      socket.onmessage=e=>{clearTimeout(handshake);receive(JSON.parse(e.data))};
       socket.onclose=e=>{
         if(e.code===1008){stopped=true;report('Ссылка истекла · откройте новый холст или скопируйте замечания')}
         reconnect();
@@ -73,29 +91,46 @@
         ready=true;retry=500;
         if(msg.ack&&msg.ack===flight){
           flight=null;
-          if(msg.error){blocked=true;report('Не сохранено · '+msg.error);return}
-          queue.shift();persist();
+          if(msg.error){blocked=true;refresh();report('Не сохранено · '+msg.error);return}
+          queue.shift();persist();refresh();
         }
         remote=msg;
         if(blocked)return;
         if(queue.length)send();
         else{
-          apply();report(msg.ack?'Комментарии сохранены':'Комментарии синхронизируются');
+          apply();report((msg.ack?'Сохранено':'Подключено')+(project.live.bridge?' · MCP':' · WebSocket'));
         }
       };
 
-    if(project.live.bridge){
+    if(project.live.bridge||project.live.fallback){
       addEventListener('message',e=>{
-        if(e.source===parent&&e.data?.studio==='state'&&flight&&e.data.ack===flight)receive(e.data);
+        if(project.live.bridge&&e.source===parent&&e.data?.studio==='state'&&flight&&e.data.ack===flight)receive(e.data);
       });
+    }
+    if(project.live.bridge){
       ready=true;report('Комментарии через MCP');send();
     }else{report('Подключаю комментарии…');connect()}
     const timer=setInterval(apply,300);
     addEventListener('pagehide',()=>{stopped=true;clearInterval(timer);socket?.close()},{once:true});
-    return (before,after)=>{
+    const save=(before,after)=>{
       const ops=changes(before,after);
       if(!ops.length)return;
-      queue.push(ops);persist();send();
+      if(project.live.bridge&&!flight&&queue.length){
+        const merged=new Map();
+        for(const op of [...queue.flat(),...ops]){
+          const prior=merged.get(op.id);
+          const change=prior?{...op,before:prior.before}:op;
+          if(JSON.stringify(change.before)===JSON.stringify(change.after))merged.delete(op.id);
+          else merged.set(op.id,change);
+        }
+        queue.length=0;
+        if(merged.size)queue.push([...merged.values()]);
+        else{blocked=false;report('Нет изменений')}
+      }else queue.push(ops);
+      persist();send();
     };
+    save.batch=value=>{batch=value;send()};
+    save.flush=()=>{blocked=false;send(true)};
+    return save;
   };
 })();

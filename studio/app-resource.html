@@ -1,9 +1,26 @@
-<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}iframe{width:100%;height:590px;border:none}</style>
+<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}button{display:block;margin:2px 4px 4px auto;cursor:pointer;font:inherit}iframe{display:block;width:100%;height:590px;border:none}</style>
 <div id="waiting">Studio Canvas</div>
 <script>
+let toggle,fullscreen=false,expanded=false,modeId,enterId,modeTimer;
 let frame,canvas,seq=1,available=false;
 const requests=new Map();
 const send=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
+function resize(mode){
+ clearTimeout(modeTimer);
+ modeId=undefined;
+ fullscreen=mode==='fullscreen';
+ expanded=mode==='expanded';
+ frame.style.height=fullscreen?'calc(100dvh - 36px)':expanded?'980px':'590px';
+ toggle.textContent=fullscreen||expanded?'Свернуть':'Развернуть';
+ if(!fullscreen)send({method:'ui/notifications/size-changed',params:{height:expanded?1020:630}});
+}
+function switchMode(){
+ if(expanded)return resize('inline');
+ if(modeId)return;
+ modeId=++seq; if(!fullscreen)enterId=modeId;
+ modeTimer=setTimeout(()=>resize(fullscreen?'fullscreen':'expanded'),1500);
+ send({id:modeId,method:'ui/request-display-mode',params:{mode:fullscreen?'inline':'fullscreen'}});
+}
 function finish(id,result){
  const request=requests.get(id);
  if(!request)return;
@@ -30,6 +47,12 @@ addEventListener('message',e=>{
  }
  if(e.source!==parent||e.data?.jsonrpc!=='2.0')return;
  const m=e.data;
+ if(frame&&modeId&&m.id===modeId){
+   resize(m.result?.mode||(fullscreen?'fullscreen':'expanded'));
+   if(!fullscreen&&m.result?.mode==='inline'&&m.id===enterId)resize('expanded');
+   return;
+ }
+ if(frame&&m.method==='ui/notifications/host-context-changed'&&m.params?.displayMode)resize(m.params.displayMode);
  if(m.id===1&&m.result){
    available=!!m.result.hostCapabilities?.serverTools;
    send({method:'ui/notifications/initialized',params:{}});
@@ -42,11 +65,13 @@ addEventListener('message',e=>{
    for(const r of requests.values())clearTimeout(r.timer);
    requests.clear();canvas=meta.studioCanvas;
    frame=document.createElement('iframe');
-   frame.onload=()=>{frame.contentWindow.postMessage({studio:'embedded'},'*');if(available&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas},'*')};
+   frame.onload=()=>{frame.contentWindow.postMessage({studio:'embedded'},'*');if((available||meta.studioSocket)&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas,socket:meta.studioSocket,fallback:available},'*')};
    frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=meta.studioHTML;
-   document.body.replaceChildren(frame);
-   send({method:'ui/notifications/size-changed',params:{height:600}});
+   toggle=document.createElement('button');
+   toggle.onclick=switchMode;
+   document.body.replaceChildren(frame,toggle);
+   resize(fullscreen?'fullscreen':'inline');
  }
 });
-send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.2'},appCapabilities:{}}});
+send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.3'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}}});
 </script>

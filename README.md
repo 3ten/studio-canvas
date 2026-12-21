@@ -19,7 +19,7 @@ The installer finds user configuration files for Claude Code, Claude Desktop, Co
 - Preview with `init --dry-run` or restrict to `init --clients=codex,cursor`.
 - Pin a directory with `init --root="/absolute/project/path"`. Otherwise the working directory and closest Git root identify the workspace. Claude Desktop defaults to the installation working directory, VS Code to the open folder. A home or filesystem root maps to an isolated inbox. This is path-based sharing on the same machine, not cloud sync.
 - Remove managed config entries with `uninstall`. Data and downloaded binaries are retained.
-- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.1.2/studio-canvas-2.1.2.tgz init`.
+- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.1.3/studio-canvas-2.1.3.tgz init`.
 - To use without Node, download a native executable from Releases and register it with the argument `mcp`. On Unix run chmod +x first.
 
 ## Agents and CLI
@@ -72,7 +72,7 @@ Organize frames with canvas_create_section, link normalized hotspots with canvas
 
 Use the appearance menu to compare multiple themes on one version. Build HTML with CSS variables `--studio-bg`, `--studio-surface`, `--studio-text`, `--studio-accent`, `--studio-radius` and `--studio-font` with fallbacks. Use canvas_design_system for a project palette, canvas_branch for a new frame from a version, and canvas_collect for a dedicated folder of screenshots and Figma SVG exports.
 
-Use canvas_view in T3 for native comment saving through MCP Apps without localhost access. Use offline=true to disable saving. **Private canvas_render snapshots include temporary read/write access to the board's comments for eight hours.** Set offline=true for public HTML exports. Local live comments need a running MCP process and a host that allows loopback WebSockets. If disconnected, copy new feedback and paste it into the matching canvas_open board. Only comments sync from live previews. Other annotations and frame changes in snapshots stay local.
+Use canvas_view in T3 for live review. Local MCP Apps try a board-specific loopback WebSocket first. If unavailable, the MCP fallback supports batching comments for one confirmation. Remote team mode uses MCP for embedded comments. Use offline=true to disable saving. **Private canvas_render snapshots include temporary read/write access to the board's comments for eight hours.** Set offline=true for public HTML exports. Local live comments need a running MCP process and a host that allows loopback WebSockets. If disconnected, copy new feedback and paste it into the matching canvas_open board. Only comments sync from live previews. Other annotations and frame changes in snapshots stay local.
 
 Save a project backup to a synced Google Drive folder or set STUDIO_GOOGLE_CLIENT_ID for browser OAuth with drive.file. Each restore creates a separate project. Backups include full history and source paths.
 

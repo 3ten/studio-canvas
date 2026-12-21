@@ -36,6 +36,45 @@
   .rv .rv-row button,.rv select{min-height:31px}
   .rv .rv-row .rv-close{font-size:18px;line-height:1;width:32px}
   @media(max-width:550px){.rv .rv-row{padding:5px;gap:4px}.rv button,.rv select{padding:5px;font-size:12px}.rv .rv-row select{max-width:116px}}
+  dialog.rv{outline:none;background:#fcf9f4;border:1px solid #dfd6c7;border-radius:14px;color:#302d28;font:12px system-ui}
+  .rv .rv-row{border-color:#e6ded2;padding:7px 10px;gap:6px}
+  .rv .rv-top{flex-wrap:nowrap;padding:9px 22px 9px 15px}
+  .rv .rv-top .rv-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;letter-spacing:-.25px}
+  .rv .rv-row :is(button,select){border:none;border-radius:7px;background:#f3eee6;padding:5px 8px;min-height:29px;font:500 12px system-ui;color:#433d36}
+  .rv .rv-row :is(button,select):hover{background:#eee5d9}
+  .rv .rv-row :is(button,select):focus-visible{outline:2px solid #b94d2f;outline-offset:1px}
+  .rv .rv-top select{background:transparent;max-width:110px;padding:4px}
+  .rv .rv-top select.rv-mode,.rv .rv-row button[aria-pressed=true]{background-color:#f6e5dd;color:#a8482c;padding:5px 8px}
+  .rv .rv-top .rv-close{margin:0;background:transparent;font-size:20px;line-height:1}
+  .rv .rv-scale{display:flex;align-items:center;border-left:1px solid #dfd6c7;padding-left:6px}
+  .rv .rv-scale button{background:transparent;font-size:16px;min-width:24px;padding:3px}
+  .rv .rv-scale button:nth-child(2){font-size:12px;min-width:42px}
+  .rv .rv-stage{background:#e0d9ce}
+  .rv .rv-pane{background:#f6f2ea radial-gradient(#dfd8cc 1px,transparent 1.2px) 0 0/19px 19px}
+  .rv .rv-top{background:#fcf9f4}
+  .rv .rv-top .rv-close{margin-right:12px}
+  .rv .rv-top .rv-mode{font-weight:600}
+  .rv .rv-sheet{border-radius:8px;overflow:hidden;box-shadow:0 2px 8px #1f28340d,0 0 0 1px #1f283410}
+  .rv .rv-row:has(>span:only-child:empty){display:none}
+  .rv .rv-palette{background:#fcf9f4}
+  @media(max-width:620px){
+    .rv .rv-top{flex-wrap:wrap;gap:4px;padding:6px 10px}
+    .rv .rv-top .rv-name{flex-basis:45%;max-width:calc(100% - 155px)}
+    .rv .rv-top .rv-close{order:1;margin-right:10px}
+    .rv .rv-top select:not(.rv-mode),.rv .rv-scale{order:2}
+    .rv .rv-scale{margin-left:auto}
+    .rv .rv-top:after{content:"";order:1;flex-basis:100%;height:0}
+    .rv .rv-row :is(button,select){font-size:11px;padding:4px}
+  }
+  dialog.rv .rv-row select,dialog.rv .rv-row select:hover,.sc-root .sc-review-menu select,.sc-root .sc-review-menu select:hover{
+    appearance:none;-webkit-appearance:none;
+    padding-inline:9px 27px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%236d645b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position:right 9px center;background-size:12px 12px;background-repeat:no-repeat;
+  }
+  dialog.rv .rv-top select{max-width:126px;field-sizing:content;flex-shrink:0}
+  dialog.rv .rv-top select.rv-mode{padding-inline:10px 27px}
+  @media(max-width:370px){dialog.rv .rv-top select{padding-inline:5px 22px;background-position:right 6px center}}
   `;
   document.head.append(css);
 
@@ -96,15 +135,14 @@
     let proto=options.proto||(items.length===1&&state.mode!=='themes'), linking=false, drag=null;
     const dialog=document.createElement('dialog');
     dialog.className='rv';dialog.setAttribute('aria-label','Проверка экранов');
-    document.body.append(dialog);
-    const inlineRoot=document.getElementById('board');
-    function sizeDialog(){
-      if(!inlineRoot)return;
-      dialog.style.inset="8px 0 auto";
-      dialog.style.margin="0 auto";
-      dialog.style.height=(inlineRoot.clientHeight+30)+"px";
+    const inlineRoot=document.getElementById('studio-stage');
+    const board=inlineRoot?.querySelector('#board');
+    (inlineRoot||document.body).append(dialog);
+    if(board){
+      board.inert=true;
+      board.style.visibility='hidden';
+      dialog.onkeydown=e=>{if(e.key==='Escape')dialog.close()};
     }
-    sizeDialog();
     function el(parent,tag,cls,text){
       const node=document.createElement(tag);node.className=cls||'';
       if(text!=null)node.textContent=text;parent.append(node);return node;
@@ -118,14 +156,15 @@
       n.value=current;n.onchange=()=>fn(n.value);return n;
     }
     const bar=el(dialog,'div','rv-row');
-    const side=button(bar,'Рядом',()=>setMode('side'));
-    const wipe=button(bar,'Ползунок',()=>setMode('wipe'));
-    const compareThemes=button(bar,'Темы рядом',()=>setMode('themes'));
-    const diff=button(bar,'Разница',()=>setMode('diff'));
-    const play=button(bar,'▶ Прототип',()=>setMode('play'));
+    bar.className+=' rv-top';
+    const title=el(bar,'strong','rv-name');
+    const modes=[['play','▷ Прототип'],['side','Рядом'],['wipe','Ползунок'],['themes','Темы рядом'],['diff','Разница']];
+    const modePicker=select(bar,'Режим просмотра',modes,'play',setMode);
+    modePicker.className='rv-mode';
     const devices={auto:null,phone:[390,844],tablet:[820,1180],desktop:[1440,900]};
-    select(bar,'Устройство',[['auto','Оригинал'],['phone','Телефон'],['tablet','Планшет'],['desktop','Компьютер']],state.device,v=>{state.device=v;reset();draw()});
+    const device=select(bar,'Устройство',[['auto','Оригинал'],['phone','Телефон'],['tablet','Планшет'],['desktop','Компьютер']],state.device,v=>{state.device=v;reset();draw()});
     const single=select(bar,'Тема',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
+    const magnify=el(bar,'div','rv-scale');
     button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Закрыть сравнение');
     const picks=el(dialog,'div','rv-row');
     const groups=[...new Set(project.artifacts.map(f=>f.section?.name).filter(Boolean))];
@@ -151,10 +190,10 @@
     el(palette,'span','','Выберите минимум две темы');
     const stage=el(dialog,'div','rv-stage');
     const controls=el(dialog,'div','rv-row');
-    button(controls,'−',()=>scale(.8));
-    const pct=button(controls,'100%',()=>{reset();position()});
-    button(controls,'+',()=>scale(1.25));
-    button(controls,'Вместить',()=>{reset();position()});
+    button(magnify,'−',()=>scale(.8));
+    const pct=button(magnify,'100%',()=>{reset();position()});
+    button(magnify,'+',()=>scale(1.25));
+    pct.title='Вместить экран';
     const hint=el(controls,'span');
     const panel=el(dialog,'div','rv-side');panel.hidden=true;
     if(options.action)button(controls,'Настроить экран',()=>{panel.hidden=!panel.hidden;settings()});
@@ -170,7 +209,7 @@
       const paneWidth=divider?w:(w-2*(sheets.length-1))/sheets.length;
       const base=proto||state.mode==='themes'?b.a:a.a;
       const [width,height]=devices[state.device]||[base.layout?.w||960,base.layout?.h||640];
-      const factor=Math.min(paneWidth/width,h/height)*state.zoom;
+      const factor=Math.min(Math.max(1,paneWidth-24)/width,Math.max(1,h-32)/height)*state.zoom;
       for(const {sheet,pane} of sheets){
         sheet.style.width=width+'px';sheet.style.height=height+'px';
         sheet.style.transform='translate('+(paneWidth/2-(.5+state.x)*width*factor)+'px,'+(h/2-(.5+state.y)*height*factor)+'px) scale('+factor+')';
@@ -211,15 +250,20 @@
     }
     function draw(){
       stage.replaceChildren();sheets=[];divider=null;
-      diff.hidden=!(pixels(a)&&pixels(b));
-      if(diff.hidden&&state.mode==='diff')state.mode='side';
+      const diffHidden=!(pixels(a)&&pixels(b));
+      const diffOption=modePicker.options?.[4];
+      if(diffOption)diffOption.hidden=diffOption.disabled=diffHidden;
+      if(diffHidden&&state.mode==='diff')state.mode='side';
       const delta=!proto&&state.mode==='diff';
-      diff.setAttribute('aria-pressed',String(delta));
+      modePicker.value=proto?'play':state.mode;
+      title.textContent=b.a.title;
+      title.title=b.a.title+' · v'+(b.i+1)+' · '+(labels[b.v.status]||labels.draft);
+      picks.hidden=items.length===1&&(proto||state.mode==='themes');
+      device.title='Устройство';single.title='Оформление';
       const multi=!proto&&state.mode==='themes';
       single.hidden=multi||delta;
       left.hidden=swap.hidden=multi||proto;
       palette.hidden=!multi;
-      compareThemes.setAttribute('aria-pressed',String(multi));
       choices.forEach((btn,i)=>{
         const active=state.compareThemes.includes(names[i]);
         btn.setAttribute('aria-pressed',String(active));
@@ -227,9 +271,8 @@
       });
       left.value=a.v.id;right.value=b.v.id;
       if(!proto){state.left=a.v.id;state.right=b.v.id;}
-      for(const [btn,enabled] of [[side,!proto&&state.mode==='side'],[wipe,!proto&&state.mode==='wipe'],[play,proto]])btn.setAttribute('aria-pressed',String(enabled));
       stage.dataset.dark=state.theme==='dark';
-      hint.textContent=proto?'Нажмите на точку перехода':'Общий масштаб · тяните для перемещения';
+      hint.textContent='';
       const panes=delta?[]:multi?state.compareThemes.map(name=>[b,name]):(proto?[b]:[a,b]).map(item=>[item,state.theme]);
       if(delta){
         const pane=el(stage,'div','rv-pane'),sheet=el(pane,'div','rv-sheet');
@@ -325,9 +368,13 @@
       for(const link of project.links||[])if(link.source===frame.id)
         button(links,link.label+' ×',()=>action('disconnect',{link:link.id},()=>project.links=project.links.filter(it=>it!==link)));
     }
-    const resize=new ResizeObserver(()=>{sizeDialog();position()});resize.observe(stage);
+    const resize=new ResizeObserver(position);resize.observe(stage);
     if(inlineRoot)resize.observe(inlineRoot);
-    dialog.onclose=()=>{resize.disconnect();dialog.remove()};
-    dialog.showModal();draw();
+    dialog.onclose=()=>{
+      resize.disconnect();dialog.remove();
+      if(board){board.inert=false;board.style.visibility='';board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
+    };
+    if(board)dialog.show();else dialog.showModal();
+    draw();dialog.focus?.({preventScroll:true});
   };
 })();

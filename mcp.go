@@ -210,7 +210,11 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 			out["error"] = M{"code": -32002, "message": "Unknown resource"}
 			return
 		}
-		out["result"] = M{"contents": []M{{"uri": params["uri"], "mimeType": "text/html;profile=mcp-app", "text": asset("app-resource.html")}}}
+		resource := M{"uri": params["uri"], "mimeType": "text/html;profile=mcp-app", "text": asset("app-resource.html")}
+		if livePort != "" {
+			resource["_meta"] = M{"ui": M{"csp": M{"connectDomains": []string{"ws://127.0.0.1:" + livePort}}}}
+		}
+		out["result"] = M{"contents": []M{resource}}
 	case "tools/list":
 		out["result"] = M{"tools": json.RawMessage(asset("tools.json"))}
 	case "tools/call":
@@ -250,6 +254,9 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 			meta := M{"studioHTML": string(must(os.ReadFile(path)))}
 			if bridge {
 				meta["studioCanvas"] = result.(M)["canvas"]
+				if livePort != "" && os.Getenv("STUDIO_TEAM_URL") == "" {
+					meta["studioSocket"] = store{db}.reviewLink(id(result.(M), "canvas"), "ws://127.0.0.1:"+livePort)
+				}
 			}
 			out["result"] = M{"_meta": meta, "content": []M{{"type": "text", "text": encode(result)}}}
 			return
@@ -280,7 +287,8 @@ func runMCP(db *sqlx.DB, cfg []string) {
 		}
 		if _, ok := msg["id"]; ok {
 			params, _ := msg["params"].(M)
-			if msg["method"] == "tools/call" && (params["name"] == "canvas_open" || params["name"] == "canvas_render") && srv == nil && os.Getenv("STUDIO_TEAM_URL") == "" {
+			needsServer := msg["method"] == "resources/read" && params["uri"] == "ui://studio/board.html" || msg["method"] == "tools/call" && (params["name"] == "canvas_open" || params["name"] == "canvas_render" || params["name"] == "canvas_view")
+			if needsServer && srv == nil && os.Getenv("STUDIO_TEAM_URL") == "" {
 				var port string
 				var err error
 				srv, port, err = browserServer(db)
