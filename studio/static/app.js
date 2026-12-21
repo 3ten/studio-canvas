@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const invite=new URLSearchParams(location.hash.slice(1)).get('invite');
   const PREVIEW_CSP =
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
     "img-src data: blob:; font-src data:; media-src data: blob:; " +
@@ -21,17 +22,17 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f6f2ea;
-      color: #1f1d1a;
+      font-family: var(--studio-font, system-ui);
+      background: var(--studio-bg, #f6f2ea);
+      color: var(--studio-text, #1f1d1a);
       padding: 24px;
     }
     .card {
       max-width: 440px;
       width: 100%;
-      background: #fcf9f4;
+      background: var(--studio-surface, #fcf9f4);
       border: 1px solid #dfd6c7;
-      border-radius: 16px;
+      border-radius: var(--studio-radius, 16px);
       padding: 28px;
       box-shadow: 0 10px 28px rgba(31, 29, 26, 0.08);
     }
@@ -42,13 +43,13 @@
     }
     p {
       margin: 0 0 18px;
-      color: #5f5950;
+      color: var(--studio-text, #5f5950);
       line-height: 1.5;
     }
     button {
       border: none;
       border-radius: 8px;
-      background: #c45a3b;
+      background: var(--studio-accent, #c45a3b);
       color: #fffaf5;
       padding: 10px 16px;
       font-size: 14px;
@@ -118,7 +119,7 @@
 
   const appState = {
     server: { user: null, projects: [], ai: false },
-    authMode: 'login',
+    authMode: invite?'register':'login',
     selectedProjectId: null,
     selectedArtifactId: null, // number | null
     draftMode: false, // true when creating a new unsaved artifact
@@ -376,7 +377,7 @@
       user: typeof data.user === 'string' ? data.user : null,
       projects: Array.isArray(data.projects) ? data.projects : [],
       revision: data.revision,
-      ai: Boolean(data.ai)
+      drive:data.drive,role:data.role,team:data.team,ai: Boolean(data.ai)
     };
   }
 
@@ -1025,7 +1026,20 @@ ${String(svgMarkup ?? '')}
         showToast(error.message,'error');
       } finally {status.disabled = false;}
     };
-    if (artifact.versions.length>1) {
+    if(appState.server.role!=='viewer'){
+      const fork=document.createElement('button');
+      fork.className='btn btn-ghost btn-xs';fork.textContent='Ветка';
+      fork.onclick=async()=>{
+        const title=prompt('Название ветки',artifact.title+' · вариант');
+        if(!title?.trim())return;
+        try{
+          const result=await apiPost('/api/branch',{project,artifact:artifact.id,version:verId,title});
+          await refreshState({selectProjectId:project,selectArtifactId:result.id,loadLatest:true});
+        }catch(e){showToast(e.message,'error')}
+      };
+      actions.append(fork);
+    }else status.disabled=true;
+    {
       const compare=document.createElement('button');
       compare.className='btn btn-ghost btn-xs';
       compare.textContent='Сравнить';
@@ -1106,18 +1120,28 @@ ${String(svgMarkup ?? '')}
   function saveMarks(id, marks) {
     const project = getProject(Number(id));
     const snapshot = JSON.parse(JSON.stringify(marks));
+    const before=project.marks||[];
+    const drawings=list=>list.filter(m=>m.type!=='comment');
+    const ops=window.studioCommentChanges(before,snapshot);
+    const onlyComments=ops.length&&JSON.stringify(drawings(before))===JSON.stringify(drawings(snapshot));
     project.marks = snapshot;
     unsavedMarks++;
     const pending = (markQueues.get(project.id) || Promise.resolve()).then(async () => {
-      const result = await apiPost('/api/marks', {
+      const result = onlyComments?await apiPost('/api/comment-patch',{project:project.id,ops}):await apiPost('/api/marks', {
         project: project.id, revision: project.revision, marks: snapshot
       });
-      project.revision = result.revision;
-      unsavedMarks--;
+      const merged=result.comments&&project.marks===snapshot&&!board?.busy();
+      if(merged){
+        project.marks=[...drawings(snapshot),...result.comments];
+        board?.receiveMarks({...project,revision:result.revision});
+      }
+      // A gap can also contain a drawing. Keep the old base until a full refresh.
+      if(!onlyComments||result.revision===project.revision+1)project.revision=result.revision;
     }).catch(err => {
       showToast(err.message, 'error');
       throw err;
     });
+    pending.then(()=>unsavedMarks--,()=>unsavedMarks--);
     markQueues.set(project.id, pending.catch(() => {}));
     return pending;
   }
@@ -1157,6 +1181,22 @@ ${String(svgMarkup ?? '')}
     }
   }
   upload.onchange = () => importScreens(upload.files);
+  document.addEventListener('paste',async e=>{
+    if(!appState.server.user||canvasRoot.hidden||e.target.closest('input,textarea,[contenteditable]'))return;
+    let data;
+    try{data=JSON.parse(e.clipboardData.getData('text/plain'))}catch{return}
+    if(!Array.isArray(data?.comments)||!data.comments.length||!Number.isInteger(data.canvas))return;
+    e.preventDefault();
+    const project=getActiveProject();
+    if(data.canvas!==project?.id)return showToast('Замечания относятся к другому холсту','error');
+    if(!confirm('Добавить замечания ('+data.comments.length+') в «'+project.name+'»?'))return;
+    try{
+      await Promise.all(markQueues.values());
+      const ops=data.comments.map(c=>({id:c.id,before:null,after:c}));
+      await apiPost('/api/comment-patch',{project:project.id,ops});
+      await refreshState();showToast('Замечания сохранены');
+    }catch(error){showToast(error.message,'error')}
+  });
   document.addEventListener('paste', e => {
     if (!appState.server.user || canvasRoot.hidden || !e.clipboardData?.files.length ||
         e.target.closest('input,textarea,[contenteditable]')) return;
@@ -1207,7 +1247,7 @@ ${String(svgMarkup ?? '')}
   function openReview(options={}) {
     const p=getActiveProject();
     window.studioReview(p,framePreview,{...options,
-      action:(action,data)=>apiPost('/api/workflow',{project:p.id,action,...data}),
+      action:appState.server.role==='viewer'?null:(action,data)=>apiPost(action==='design'?'/api/design':'/api/workflow',{project:p.id,action,...data}),
       changed:()=>board?.update(p,appState.selectedArtifactId)
     });
   }
@@ -1241,6 +1281,7 @@ ${String(svgMarkup ?? '')}
     el.appShell.hidden = !authed;
 
     if (!authed) {
+      revisionSocket?.close();revisionSocket=null;
       board?.destroy();
       board = null;
       canvasRoot.replaceChildren();
@@ -1272,7 +1313,7 @@ ${String(svgMarkup ?? '')}
       el.headerPlaceholder.hidden = true;
       el.emptyState.hidden = el.mobileTabs.hidden = el.workspaceSplit.hidden = true;
       board ??= window.StudioCanvas(canvasRoot, {
-        preview: framePreview, review:()=>openReview(), selection:saveSelection, open: showFrame, save: persistFrame, saveMarks,
+        cursor:(x,y,convert)=>{if(appState.server.team)cursor={...convert(x,y),project:getActiveProject()?.id}},preview: framePreview, review:openReview, selection:saveSelection, open: showFrame, save: persistFrame, saveMarks,
         create: () => openArtifactModal(getActiveProject().id)
       });
       board.update(activeProject, appState.selectedArtifactId);
@@ -1560,7 +1601,7 @@ ${String(svgMarkup ?? '')}
     el.authSubmit.disabled = true;
     try {
       const endpoint = appState.authMode === 'register' ? '/api/register' : '/api/login';
-      await apiPost(endpoint, { username, password });
+      await apiPost(endpoint, { username, password, invite });
       sessionStorage.removeItem('studio-session');
       el.authPassword.value = '';
       await refreshState({ loadLatest: true });
@@ -1802,21 +1843,40 @@ ${String(svgMarkup ?? '')}
 
   // Only refresh idle canvas views. Never replace a draft in the editor.
   let checking = false, activity = 0;
+  let revisionSocket=null,remoteRevision=null,lastFallback=0;
+  function watchRevisions(){
+    if(revisionSocket||!appState.server.user)return;
+    const url=new URL('/api/revisions',location.href);
+    url.protocol=location.protocol==='https:'?'wss:':'ws:';
+    try{
+      const ws=revisionSocket=new WebSocket(url);
+      ws.onopen=()=>ws.send(JSON.stringify({session:sessionStorage.getItem('studio-session')}));
+      ws.onmessage=e=>{if(ws===revisionSocket)remoteRevision=JSON.parse(e.data).revision};
+      ws.onclose=()=>{if(ws===revisionSocket){revisionSocket=null;remoteRevision=null}};
+    }catch{}
+  }
   for (const type of ['pointerdown','pointermove','keydown','wheel']) {
     window.addEventListener(type, () => { activity = Date.now(); }, {passive:true});
   }
   function idleCanvas(){
     return !document.hidden && canvasMode && appState.server.user && !appState.dirty &&
       !appState.busy && !unsavedMarks && !appState.draftMode && Date.now()-activity>1200 &&
-      !document.querySelector('dialog[open],.sc-comment-editor:not([hidden]),.modal-overlay:not([hidden]),.sc-is-dragging,.sc-is-resizing');
+      !document.querySelector('dialog[open],.sc-comment-editor:not([hidden]),.modal-overlay:not([hidden]),.sc-is-panning,.sc-is-dragging,.sc-is-resizing');
   }
   setInterval(async()=>{
-    if(checking || !idleCanvas())return;
+    if(checking||document.hidden||!appState.server.user)return;
+    watchRevisions();
+    if(!idleCanvas())return;
+    if(remoteRevision===appState.server.revision&&Date.now()-lastFallback<15000)return;
     checking=true;
     const previous=appState.server;
     try {
-      const res=await fetch('/api/changes',{headers:sessionHeaders()});
-      if(!res.ok || (await res.json()).revision===previous.revision)return;
+      if(remoteRevision===null||remoteRevision<=previous.revision){
+        if(Date.now()-lastFallback<2000)return;
+        lastFallback=Date.now();
+        const res=await fetch('/api/changes',{headers:sessionHeaders()});
+        if(!res.ok || (await res.json()).revision===previous.revision)return;
+      }
       const data=await apiGetState();
       if(previous!==appState.server || !idleCanvas() || data.user!==previous.user)return;
       appState.server=data;
@@ -1825,12 +1885,32 @@ ${String(svgMarkup ?? '')}
       render();
     } catch { /* Offline sessions retry when the viewer reconnects. */ }
     finally {checking=false}
-  },2000);
+  },400);
 
   /* ==================== Init ==================== */
 
+  let cursor,posting=false;
+  setInterval(async()=>{
+    if(posting||!appState.server?.team||!board||canvasRoot.hidden||document.hidden)return;
+    const project=getActiveProject()?.id;
+    if(!project)return;
+    posting=true;
+    try{
+      const data=await apiPost('/api/presence',cursor?.project===project?cursor:{project});
+      if(project===getActiveProject()?.id)board?.showPeers(data);
+    }catch{board?.showPeers([])}finally{posting=false}
+  },500);
+  document.getElementById('copies').onclick=async()=>{
+    await Promise.all(markQueues.values());
+    window.studioStorage(getActiveProject(),appState.server.drive,async data=>{
+      if(!confirmDiscardIfDirty())throw Error('Импорт отменён');
+      const result=await apiPost('/api/import',data);
+      await refreshState({selectProjectId:result.id,loadLatest:true});
+    });
+  };
   (async function init() {
     try {
+      if(invite)history.replaceState(null,'',location.pathname);
       const ticket = new URLSearchParams(location.hash.slice(1)).get('ticket');
       if (ticket) {
         history.replaceState(null, '', location.pathname);

@@ -3,6 +3,7 @@ module github.com/3ten/studio-canvas
 go 1.25.3
 
 require (
+	github.com/coder/websocket v1.8.14
 	github.com/jmoiron/sqlx v1.4.0
 	golang.org/x/text v0.28.0
 	modernc.org/sqlite v1.38.2

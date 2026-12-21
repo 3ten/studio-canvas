@@ -1,6 +1,6 @@
 {
   "name": "studio-canvas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Local infinite canvas and MCP server for design agents",
   "license": "MIT",
   "repository": "github:3ten/studio-canvas",

@@ -141,12 +141,16 @@
   },
   {
     "name": "canvas_render",
-    "description": "Export this board to a self-contained HTML path. Use html_preview then html_render in T3.",
+    "description": "Private interactive review with temporary comment access. Use offline=true for public exports. Export this board to a self-contained HTML path. Use html_preview then html_render in T3.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "canvas": {
           "type": "integer"
+        },
+        "offline": {
+          "type": "boolean",
+          "description": "Set true before sharing publicly. Disables the private eight-hour comment socket."
         }
       },
       "required": [],
@@ -504,12 +508,16 @@
   },
   {
     "name": "canvas_view",
-    "description": "Show an interactive snapshot in MCP Apps. Returns a standalone HTML path for other clients.",
+    "description": "Private interactive review with temporary comment access. Use offline=true for public exports. Show an interactive snapshot in MCP Apps. Returns a standalone HTML path for other clients.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "canvas": {
           "type": "integer"
+        },
+        "offline": {
+          "type": "boolean",
+          "description": "Set true before sharing publicly. Disables the private eight-hour comment socket."
         }
       },
       "additionalProperties": false
@@ -518,6 +526,69 @@
       "ui": {
         "resourceUri": "ui://studio/board.html"
       }
+    }
+  },
+  {
+    "name": "canvas_branch",
+    "description": "Fork one version as a new frame",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact",
+        "version",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_design_system",
+    "description": "Read or replace the custom theme. Colors accent, ink, background, surface accept #RRGGBB. Optional radius (0–80) and font (system-ui, Georgia, Arial, monospace).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "tokens": {
+          "type": "object"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_collect",
+    "description": "Import PNG, JPEG, WebP screenshots or SVG exports from Figma from a designated project-relative folder, non-recursively, as new frames. Only use a folder intended for sharing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
     }
   }
 ]

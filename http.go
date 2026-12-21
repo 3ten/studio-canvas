@@ -58,6 +58,8 @@ func generate(m M, prompt string) string {
 	return v
 }
 func api(db *sqlx.DB, port string) http.HandlerFunc {
+	cursors := presence()
+
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -74,10 +76,27 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 				json.NewEncoder(w).Encode(M{"error": p.Message})
 			}
 		}()
-		if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
+		origin := teamOrigin()
+		team := origin != ""
+		if team {
+			if strings.SplitN(origin, "://", 2)[1] != r.Host {
+				fail(403, "Wrong host")
+			}
+			if r.URL.Path == "/api/agent" {
+				teamAgent(db, w, r)
+				return
+			}
+		} else if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
 			fail(403, "Неверный адрес")
 		}
+		if !team {
+			origin = "http://" + r.Host
+		}
 		path := r.URL.Path
+		if path == "/api/comments" {
+			commentSocket(db, w, r)
+			return
+		}
 		if r.Method == "GET" && !strings.HasPrefix(path, "/api/") {
 			if path == "/" {
 				path = "/index.html"
@@ -96,11 +115,27 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 				sid = c.Value
 			}
 		}
+		if path == "/api/revisions" {
+			if r.Header.Get("Origin") != origin {
+				fail(403, "Wrong origin")
+			}
+			revisionSocket(db, w, r, sid, team)
+			return
+		}
 		key := hash(sid)
 		s := store{db}
 		now := time.Now().Unix()
 		user := s.one("SELECT id,name FROM users JOIN sessions ON uid=id WHERE token=? AND expires>?", key, now)
 		uid, _ := user["id"].(int64)
+		role := "editor"
+		if team && uid != 0 {
+			member := s.one("SELECT role FROM team_members WHERE uid=?", uid)
+			if member == nil {
+				fail(403, "Доступ отозван")
+			}
+			role = member["role"].(string)
+			uid = teamSpace(s)
+		}
 		send := func(v any) { json.NewEncoder(w).Encode(v) }
 		if r.Method == "GET" && (path == "/api/state" || path == "/api/changes") {
 			revision := s.one("SELECT coalesce(max(revision),0) AS rev FROM changes WHERE uid=?", uid)["rev"]
@@ -111,18 +146,22 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 				send(M{"revision": revision})
 				return
 			}
-			send(M{"revision": revision, "user": user["name"], "projects": s.boards(uid, true), "ai": os.Getenv("STUDIO_MODEL") != ""})
+			send(M{"team": team, "role": role, "drive": os.Getenv("STUDIO_GOOGLE_CLIENT_ID"), "revision": revision, "user": user["name"], "projects": s.boards(uid, true), "ai": os.Getenv("STUDIO_MODEL") != ""})
 			return
 		}
-		if r.Method != "POST" || r.Header.Get("Origin") != "http://"+r.Host || strings.Split(r.Header.Get("Content-Type"), ";")[0] != "application/json" {
+		if r.Method != "POST" || r.Header.Get("Origin") != origin || strings.Split(r.Header.Get("Content-Type"), ";")[0] != "application/json" {
 			fail(403, "Запрос отклонён")
 		}
 		var m M
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<20)).Decode(&m) != nil || m == nil {
+		limit := int64(16 << 20)
+		if path == "/api/import" {
+			limit = 128 << 20
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&m) != nil || m == nil {
 			fail(400, "Проверьте запрос")
 		}
 		cookie := func(value string, age int) {
-			http.SetCookie(w, &http.Cookie{Name: "studio", Value: value, HttpOnly: true, Path: "/", SameSite: http.SameSiteStrictMode, MaxAge: age})
+			http.SetCookie(w, &http.Cookie{Name: "studio", Value: value, Secure: strings.HasPrefix(origin, "https://"), HttpOnly: true, Path: "/", SameSite: http.SameSiteStrictMode, MaxAge: age})
 		}
 		switch path {
 		case "/api/logout":
@@ -131,6 +170,9 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 			send(M{})
 			return
 		case "/api/ticket":
+			if team {
+				fail(403, "Use an invitation")
+			}
 			send(transaction(db, func(tx store) any {
 				row := tx.one("DELETE FROM tickets WHERE digest=? AND expires>? RETURNING uid", hash(field(m, "ticket", 120)), now)
 				if row == nil {
@@ -157,7 +199,23 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 			}
 			digest := must(pbkdf2.Key(sha256.New, pwd, salt, 600000, 32))
 			if path == "/api/register" {
-				row := s.one("INSERT OR IGNORE INTO users(name,salt,digest) VALUES(?,?,?) RETURNING id", name, salt, digest)
+				row := transaction(db, func(tx store) any {
+					var invite M
+					if team {
+						invite = tx.one("DELETE FROM team_invites WHERE digest=? AND expires>? RETURNING role", hash(field(m, "invite", 128)), now)
+						if invite == nil {
+							fail(403, "Приглашение недействительно")
+						}
+					}
+					created := tx.one("INSERT OR IGNORE INTO users(name,salt,digest) VALUES(?,?,?) RETURNING id", name, salt, digest)
+					if created == nil {
+						fail(409, "Имя занято")
+					}
+					if team {
+						tx.exec("INSERT INTO team_members VALUES(?,?)", created["id"], invite["role"])
+					}
+					return created
+				}).(M)
 				if row == nil {
 					fail(409, "Имя занято")
 				}
@@ -167,6 +225,9 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 					fail(401, "Неверное имя или пароль")
 				}
 				uid = id(u, "id")
+				if team && s.one("SELECT 1 FROM team_members WHERE uid=?", uid) == nil {
+					fail(403, "Доступ отозван")
+				}
 			}
 			v := token()
 			s.exec("DELETE FROM sessions WHERE expires<=? OR token=?", now, key)
@@ -178,6 +239,15 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 		if uid == 0 {
 			fail(401, "Войдите в аккаунт")
 		}
+		if team && path == "/api/presence" {
+			pid := id(m, "project")
+			s.owner(uid, pid)
+			send(cursors(pid, user, m))
+			return
+		}
+		if role == "viewer" {
+			fail(403, "Доступ только для чтения")
+		}
 		prompt := ""
 		if path == "/api/generate" {
 			s.owner(uid, id(m, "project"))
@@ -185,7 +255,19 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 			m["content"] = generate(m, prompt)
 		}
 		send(transaction(db, func(tx store) any {
+			if path != "/api/comment-patch" && (path != "/api/workflow" || m["action"] != "selection") {
+				tx.exec("INSERT INTO changes(uid,revision) VALUES(?,1) ON CONFLICT(uid) DO UPDATE SET revision=revision+1", uid)
+			}
 			switch path {
+			case "/api/import":
+				return tx.importBoard(uid, m)
+			case "/api/design", "/api/branch":
+				pid := id(m, "project")
+				tx.owner(uid, pid)
+				if path == "/api/branch" {
+					return tx.branch(uid, pid, m)
+				}
+				return tx.design(pid, m)
 			case "/api/project":
 				return M{"id": tx.insert("INSERT INTO projects(owner,name) VALUES(?,?)", uid, strings.TrimSpace(field(m, "name", 120)))}
 			case "/api/screenshot":
@@ -205,6 +287,12 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 				return tx.move(uid, m)
 			case "/api/status":
 				return tx.status(uid, m)
+			case "/api/comment-patch":
+				pid := id(m, "project")
+				tx.owner(uid, pid)
+				var ops []M
+				check(json.Unmarshal([]byte(encode(m["ops"])), &ops))
+				return tx.patchComments(pid, ops)
 			case "/api/marks":
 				pid, rev := id(m, "project"), id(m, "revision")
 				tx.owner(uid, pid)

@@ -30,8 +30,8 @@ func exportBoard(p M, scope string) string {
 		}
 		frames = append(frames, M{"id": a["id"], "kind": a["kind"], "layout": a["layout"], "title": a["title"], "versions": visible, "section": a["section"]})
 	}
-	payload := M{"id": p["id"], "name": p["name"], "marks": p["marks"], "revision": p["revision"], "viewScope": hash(scope), "comparison": p["comparison"], "links": p["links"], "sections": p["sections"], "artifacts": frames}
-	page := strings.NewReplacer("@@CANVAS@@", asset("static/canvas.js")+"\n"+asset("static/review.js"), "@@PROJECT@@", encode(payload)).Replace(asset("inline.html"))
+	payload := M{"live": p["live"], "id": p["id"], "name": p["name"], "marks": p["marks"], "tokens": p["tokens"], "revision": p["revision"], "viewScope": hash(scope), "comparison": p["comparison"], "links": p["links"], "sections": p["sections"], "artifacts": frames}
+	page := strings.NewReplacer("@@CANVAS@@", asset("static/canvas.js")+"\n"+asset("static/review.js")+"\n"+asset("static/live.js"), "@@PROJECT@@", encode(payload)).Replace(asset("inline.html"))
 	path := filepath.Join(must(os.MkdirTemp("", "studio-")), "canvas.html")
 	check(os.WriteFile(path, []byte(page), 0600))
 	return path
@@ -48,7 +48,7 @@ func (s store) call(cfg []string, name string, m M) any {
 		uid = id(space, "uid")
 	}
 	switch name {
-	case "canvas_open", "canvas_read", "canvas_render", "canvas_compare", "canvas_get_selection", "canvas_get_feedback":
+	case "canvas_review_link", "canvas_open", "canvas_read", "canvas_render", "canvas_compare", "canvas_get_selection", "canvas_get_feedback":
 	default:
 		s.exec("INSERT INTO changes(uid,revision) VALUES(?,1) ON CONFLICT(uid) DO UPDATE SET revision=revision+1", uid)
 	}
@@ -71,6 +71,17 @@ func (s store) call(cfg []string, name string, m M) any {
 	s.owner(uid, pid)
 	data := M{"project": pid, "title": m["title"], "kind": m["kind"], "content": m["content"]}
 	switch name {
+	case "canvas_collect":
+		return s.collect(uid, pid, root, m)
+	case "canvas_review_link":
+		if teamOrigin() == "" {
+			fail(400, "Team only")
+		}
+		return s.reviewLink(pid, "ws"+strings.TrimPrefix(teamOrigin(), "http"))
+	case "canvas_branch":
+		return s.branch(uid, pid, m)
+	case "canvas_design_system":
+		return s.design(pid, m)
 	case "canvas_create_section", "canvas_connect", "canvas_get_selection", "canvas_source", "canvas_disconnect":
 		return s.workflow(uid, pid, strings.TrimPrefix(name, "canvas_"), m)
 	case "canvas_batch":
@@ -134,6 +145,9 @@ func (s store) call(cfg []string, name string, m M) any {
 					return b
 				}
 				scope := "[" + encode(envID) + ", " + encode(project) + ", " + encode(pid) + "]"
+				if livePort != "" && m["offline"] != true {
+					b["live"] = s.reviewLink(pid, "ws://127.0.0.1:"+livePort)
+				}
 				return M{"path": exportBoard(b, scope)}
 			}
 		}
@@ -180,7 +194,7 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 	params, _ := msg["params"].(M)
 	switch msg["method"] {
 	case "initialize":
-		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}, "resources": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "Use canvas_read first. Save frames and show canvas_view in MCP Apps, canvas_render for HTML, or canvas_open for a private interactive browser link. In T3 use canvas_render then html_preview/html_render. Never include secrets."}
+		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}, "resources": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "Use canvas_read first. Save frames and show canvas_view in MCP Apps, canvas_render for HTML, or canvas_open for a private interactive browser link. In T3 use canvas_render then html_preview/html_render. If sockets are blocked provide a private canvas_open link for synced comments. Use offline=true before sharing exports. Never include secrets. Build one HTML layout using CSS variables --studio-bg, --studio-surface, --studio-text, --studio-accent, --studio-radius and --studio-font with fallbacks for native theme comparison."}
 	case "ping":
 		out["result"] = M{}
 	case "resources/list":
@@ -202,7 +216,24 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 		if inline {
 			name = "canvas_render"
 		}
-		result := transaction(db, func(tx store) any { return tx.call(cfg, name, args) })
+		var result any
+		if os.Getenv("STUDIO_TEAM_URL") != "" {
+			if name == "canvas_render" {
+				if args["canvas"] == nil {
+					fail(400, "Specify canvas ID")
+				}
+				remote := remoteCall("canvas_read", args)
+				board := normalizeBoard(remote)
+				if args["offline"] != true {
+					board["live"] = remoteCall("canvas_review_link", args)
+				}
+				result = M{"path": exportBoard(board, encode(args["canvas"]))}
+			} else {
+				result = remoteCall(name, args)
+			}
+		} else {
+			result = transaction(db, func(tx store) any { return tx.call(cfg, name, args) })
+		}
 		if inline {
 			path := result.(M)["path"].(string)
 			out["result"] = M{"_meta": M{"studioHTML": string(must(os.ReadFile(path)))}, "content": []M{{"type": "text", "text": encode(result)}}}
@@ -214,6 +245,9 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 	}
 	return
 }
+
+var livePort string
+
 func runMCP(db *sqlx.DB, cfg []string) {
 	var srv *http.Server
 	defer func() {
@@ -231,7 +265,7 @@ func runMCP(db *sqlx.DB, cfg []string) {
 		}
 		if _, ok := msg["id"]; ok {
 			params, _ := msg["params"].(M)
-			if msg["method"] == "tools/call" && params["name"] == "canvas_open" && srv == nil {
+			if msg["method"] == "tools/call" && (params["name"] == "canvas_open" || params["name"] == "canvas_render" || params["name"] == "canvas_view") && srv == nil && os.Getenv("STUDIO_TEAM_URL") == "" {
 				var port string
 				var err error
 				srv, port, err = browserServer(db)
@@ -239,6 +273,7 @@ func runMCP(db *sqlx.DB, cfg []string) {
 					fmt.Println(encode(M{"jsonrpc": "2.0", "id": msg["id"], "error": M{"code": -32603, "message": "Loopback server unavailable"}}))
 					continue
 				}
+				livePort = port
 				check(os.Setenv("PORT", port))
 			}
 			fmt.Println(encode(reply(db, cfg, msg)))

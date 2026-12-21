@@ -144,6 +144,7 @@
     "  position: absolute;",
     "  inset: 0;",
     "  overflow: hidden;",
+    "  overflow: clip;",
     "  outline: none;",
     "  cursor: default;",
     "  touch-action: none;",
@@ -151,6 +152,9 @@
     "  --sc-handle-scale: 1;",
     "  --sc-label-scale: 1;",
     "  background-color: var(--bg-ivory, #f6f2ea);",
+    "}",
+    ".sc-grid {",
+    "  position:absolute; inset:-240px; pointer-events:none; will-change:transform;",
     "  background-image:",
     "    radial-gradient(circle, rgba(138, 128, 112, var(--sc-dot-major-alpha, 0.36)) 1.35px, transparent 1.65px),",
     "    radial-gradient(circle, rgba(148, 138, 122, var(--sc-dot-alpha, 0.24)) 1px, transparent 1.3px);",
@@ -1602,7 +1606,23 @@
     viewport.setAttribute("aria-roledescription", "интерактивный холст");
     viewport.setAttribute("aria-label", "Бесконечный холст проекта");
 
+    const grid=document.createElement("div");
+    grid.className="sc-grid";
+    viewport.append(grid);
     var world = document.createElement("div");
+    const peers=document.createElement("div");
+    peers.style.cssText="position:absolute;z-index:500;pointer-events:none";
+    world.append(peers);
+    function showPeers(list){
+      peers.replaceChildren();
+      for(const peer of list){
+        const tag=document.createElement("span");
+        tag.textContent="↖ "+peer.name;
+        tag.style.cssText="position:absolute;background:#5746c8;color:white;border-radius:0 10px 10px;padding:3px 7px;white-space:nowrap;transform-origin:0 0";
+        tag.style.left=peer.x+"px";tag.style.top=peer.y+"px";
+        tag.style.transform="scale("+1/view.zoom+")";peers.append(tag);
+      }
+    }
     world.className = "sc-world";
 
     const sectionLayer=document.createElement("div");
@@ -2024,13 +2044,37 @@
 
     root.appendChild(viewport);
     root.appendChild(projectHud);
+    const themePicker=document.createElement("select");
+    const themeKey=()=>viewPrefix+currentProjectId+":theme";
     if(opts.review){
       const reviewButton=document.createElement("button");
       reviewButton.className="sc-btn";
       reviewButton.style.cssText="position:absolute;right:12px;top:12px;z-index:15;background:#fffaf1;border:1px solid #d6cec2;color:#332d27";
-      reviewButton.textContent="Сравнить · Прототип";
+
       reviewButton.onclick=()=>{if(currentProject?.artifacts.length)opts.review();else showToast("Добавьте экран")};
-      root.append(reviewButton);
+      const group=document.createElement("div");
+      group.style.cssText="position:absolute;right:12px;top:12px;z-index:15;display:flex;gap:4px;max-width:95%";
+      reviewButton.style.position="static";
+      reviewButton.textContent="Сравнить";
+      themePicker.setAttribute("aria-label","Оформление холста");
+      themePicker.add(new Option("Оригинал",""));
+      for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
+      themePicker.add(new Option("Темы рядом…","compare"));
+      themePicker.style.cssText="font:12px system-ui;border:1px solid #d6cec2;border-radius:8px;background:#fffaf1;color:#332d27;padding:4px";
+      let lastTheme="";
+      themePicker.onfocus=()=>lastTheme=themePicker.value;
+      themePicker.onchange=()=>{
+        if(themePicker.value==="compare"){
+          themePicker.value=lastTheme;
+          if(currentProject?.artifacts.length)opts.review({mode:"themes",artifact:Number(selectedId)||undefined});
+          else showToast("Добавьте экран");
+          return;
+        }
+        lastTheme=themePicker.value;
+        try{localStorage.setItem(themeKey(),lastTheme)}catch{}
+        update(currentProject);
+      };
+      group.append(themePicker,reviewButton);root.append(group);
     }
     root.appendChild(toastEl);
     root.appendChild(emptyEl);
@@ -2069,6 +2113,7 @@
     var viewPrefix = "studio:view:1:" + (opts.viewScope || "local") + ":";
 
     function flushView() {
+      flushPan();
       clearTimeout(viewTimer);
       var saved = projectViews.get(currentProjectId);
       if (!saved) return;
@@ -2081,7 +2126,7 @@
 
     function persistCurrentView() {
       if (currentProjectId == null || !view.initialized) return;
-      var width = viewport.clientWidth, height = viewport.clientHeight;
+      var width = previousWidth || viewport.clientWidth, height = previousHeight || viewport.clientHeight;
       if (!width || !height) return;
       projectViews.set(currentProjectId, {
         cx: (width / 2 - view.x) / view.zoom,
@@ -2135,19 +2180,24 @@
       var minorAlpha = (0.12 + 0.16 * t).toFixed(3);
       var majorAlpha = (0.24 + 0.18 * t).toFixed(3);
 
-      var posX = ((view.x % screenStep) + screenStep) % screenStep;
-      var posY = ((view.y % screenStep) + screenStep) % screenStep;
-      var majPosX = ((view.x % majorScreen) + majorScreen) % majorScreen;
-      var majPosY = ((view.y % majorScreen) + majorScreen) % majorScreen;
+      gridStep=majorScreen;
+      grid.style.setProperty("--sc-dot-alpha",minorAlpha);
+      grid.style.setProperty("--sc-dot-major-alpha",majorAlpha);
+      grid.style.backgroundSize=majorScreen+"px "+majorScreen+"px, "+screenStep+"px "+screenStep+"px";
+    }
 
-      viewport.style.setProperty("--sc-dot-alpha", minorAlpha);
-      viewport.style.setProperty("--sc-dot-major-alpha", majorAlpha);
-      viewport.style.backgroundSize =
-        majorScreen.toFixed(2) + "px " + majorScreen.toFixed(2) + "px, " +
-        screenStep.toFixed(2) + "px " + screenStep.toFixed(2) + "px";
-      viewport.style.backgroundPosition =
-        majPosX.toFixed(2) + "px " + majPosY.toFixed(2) + "px, " +
-        posX.toFixed(2) + "px " + posY.toFixed(2) + "px";
+    var panFrame=null,gridStep=140;
+    function paintPosition(){
+      panFrame=null;
+      world.style.transform="translate3d("+view.x+"px,"+view.y+"px,0) scale("+view.zoom+")";
+      grid.style.transform="translate3d("+(view.x%gridStep)+"px,"+(view.y%gridStep)+"px,0)";
+      persistCurrentView();
+    }
+    function schedulePan(){
+      if(panFrame===null)panFrame=requestAnimationFrame(paintPosition);
+    }
+    function flushPan(){
+      if(panFrame!==null){cancelAnimationFrame(panFrame);paintPosition()}
     }
 
     function updateFrameTinyStates() {
@@ -2164,8 +2214,7 @@
       var z = clamp(view.zoom, MIN_ZOOM, MAX_ZOOM);
       view.zoom = z;
 
-      world.style.transform =
-        "translate3d(" + view.x.toFixed(2) + "px, " + view.y.toFixed(2) + "px, 0) scale(" + z.toFixed(5) + ")";
+      if(panFrame!==null)cancelAnimationFrame(panFrame);
 
       var handleScale = clamp(1 / z, 0.72, 6);
       var labelScale = clamp(1 / z, 0.82, 4.8);
@@ -2184,7 +2233,7 @@
       zoomOutBtn.disabled = z <= MIN_ZOOM + 0.0001;
       zoomInBtn.disabled = z >= MAX_ZOOM - 0.0001;
 
-      persistCurrentView();
+      paintPosition();
     }
 
     function cancelAnimation() {
@@ -3109,9 +3158,11 @@
       setTimeout(close, 1500);
       channel.port1.onmessage = function(event) {
         close();
-        if (typeof event.data !== "string" || editingComment?.id !== note.id) return;
-        note.element = event.data.slice(0,160);
-        opts.selection?.(currentProjectId,{artifact:note.artifact,version:note.version,u:note.u,v:note.v,element:note.element});
+        if (typeof event.data?.label !== "string" || editingComment?.id !== note.id) return;
+        note.element = event.data.label.slice(0,160);
+        note.styles = String(event.data.styles||"").slice(0,300);
+        ceTitleText.title = note.styles;
+        opts.selection?.(currentProjectId,{artifact:note.artifact,version:note.version,u:note.u,v:note.v,element:note.element,styles:note.styles});
         ceTitleText.textContent = note.element.slice(0,38) || "Комментарий";
       };
       iframe.contentWindow.postMessage({inspect:true,u:note.u,v:note.v},"*",[channel.port2]);
@@ -3271,6 +3322,7 @@
       };
 
       var num = getCommentNumber(markId);
+      ceTitleText.title=m.styles||"";
       ceTitleText.textContent = "Комментарий #" + num;
       ceSwatch.style.background = editingComment.origColor;
       ceTextarea.value = editingComment.origText;
@@ -3416,7 +3468,7 @@
     }
 
     function renderPreview(rec, artifact) {
-      var nextKey = previewKeyOf(artifact);
+      var nextKey = previewKeyOf(artifact)+":"+themePicker.value+JSON.stringify(currentProject.tokens);
       if (rec.previewKey === nextKey && rec.previewMounted) return;
 
       rec.previewKey = nextKey;
@@ -3435,6 +3487,7 @@
       var node = null;
       try {
         node = previewFn(artifact);
+        if(themePicker.value)window.studioThemes?.apply(node,themePicker.value,currentProject,artifact.versions.at(-1)?.content);
       } catch (err) {
         console.error("StudioCanvas: ошибка preview()", err);
       }
@@ -3451,7 +3504,9 @@
               const target=el.closest("button,a,input,select,textarea,[role]") || el;
               const label=target.getAttribute("aria-label") || target.getAttribute("alt") ||
                 (target.matches("button,a,label,h1,h2,h3") ? target.textContent : "");
-              e.ports[0].postMessage((target.localName+(target.id?"#"+target.id:"")+" "+label.trim()).slice(0,160));
+              const cs=getComputedStyle(target);
+              const styles=[cs.width+" × "+cs.height,cs.fontSize+" "+cs.fontFamily,cs.color,cs.backgroundColor,"padding "+cs.padding,"radius "+cs.borderRadius].join(" · ");
+              e.ports[0].postMessage({styles,label:(target.localName+(target.id?"#"+target.id:"")+" "+label.trim()).slice(0,160)});
             });
           }.toString()+")()<\/script>";
           node.setAttribute("tabindex", "-1");
@@ -3820,6 +3875,7 @@
     function finishInteraction(cancelled) {
       if (!interaction) return;
       var state = interaction;
+      flushPan();
       interaction = null;
 
       viewport.classList.remove("sc-is-panning", "sc-is-dragging", "sc-is-resizing");
@@ -4221,6 +4277,7 @@
     }
 
     function onPointerMove(e) {
+      if(opts.cursor&&interaction?.mode!=="pan")opts.cursor(e.clientX,e.clientY,screenToWorld);
       if (destroyed) return;
       if (activePointers.has(e.pointerId)) {
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -4389,7 +4446,7 @@
         view.x = interaction.originX + rawDx;
         view.y = interaction.originY + rawDy;
         view.initialized = true;
-        applyView();
+        schedulePan();
         return;
       }
 
@@ -4972,6 +5029,9 @@
 
         currentProject = nextProject;
         currentProjectId = nextProjectId;
+        peers.replaceChildren();
+        themePicker.value="";
+        try{themePicker.value=localStorage.getItem(themeKey())||""}catch{}
         prevArtifactCount = 0;
         selectedMarkId = null;
         selectedIds = new Set();
@@ -5177,7 +5237,13 @@
     }
 
     return {
-      update: update,
+      busy:()=>!!(interaction||editingComment),
+      receiveMarks(project){
+        if(!destroyed&&String(project.id)===currentProjectId&&!interaction&&!editingComment){
+          syncProjectMarks(project,false);renderAllMarks();updateContextBar();updateHistoryUI();
+        }
+      },
+      showPeers,update: update,
       destroy: destroy
     };
   };

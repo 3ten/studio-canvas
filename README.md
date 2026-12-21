@@ -19,7 +19,7 @@ The installer finds user configuration files for Claude Code, Claude Desktop, Co
 - Preview with `init --dry-run` or restrict to `init --clients=codex,cursor`.
 - Pin a directory with `init --root="/absolute/project/path"`. Otherwise the working directory and closest Git root identify the workspace. Claude Desktop defaults to the installation working directory, VS Code to the open folder. A home or filesystem root maps to an isolated inbox. This is path-based sharing on the same machine, not cloud sync.
 - Remove managed config entries with `uninstall`. Data and downloaded binaries are retained.
-- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.0.0/studio-canvas-2.0.0.tgz init`.
+- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.1.0/studio-canvas-2.1.0.tgz init`.
 - To use without Node, download a native executable from Releases and register it with the argument `mcp`. On Unix run chmod +x first.
 
 ## Agents and CLI
@@ -67,3 +67,13 @@ Use the canvas review button to compare versions side by side or with a draggabl
 Use canvas_compare with artifact, left and right version IDs to share only the requested pair. Specify other for a different right frame. canvas_implementation takes an existing screenshot path, artifact and base, adds an implemented version to an HTML frame and compares it with its latest approved version. Capture is external.
 
 Organize frames with canvas_create_section, link normalized hotspots with canvas_connect, remove them with canvas_disconnect and record code references with canvas_source. canvas_get_selection returns the last selection reported by the web app. canvas_batch applies up to 50 add, screenshot, update and move operations atomically.
+
+## Themes, comments and team storage
+
+Use the appearance menu to compare multiple themes on one version. Build HTML with CSS variables `--studio-bg`, `--studio-surface`, `--studio-text`, `--studio-accent`, `--studio-radius` and `--studio-font` with fallbacks. Use canvas_design_system for a project palette, canvas_branch for a new frame from a version, and canvas_collect for a dedicated folder of screenshots and Figma SVG exports.
+
+**Private MCP renders include temporary read/write access to the board's comments for eight hours.** Set offline=true for public HTML exports. Local live comments need a running MCP process and a host that allows loopback WebSockets. If disconnected, copy new feedback and paste it into the matching canvas_open board. Only comments sync from live previews. Other annotations and frame changes in snapshots stay local.
+
+Save a project backup to a synced Google Drive folder or set STUDIO_GOOGLE_CLIENT_ID for browser OAuth with drive.file. Each restore creates a separate project. Backups include full history and source paths.
+
+For one team per server run `docker compose up -d --build`, then `docker compose exec canvas studio invite editor` or `invite viewer`. The default bind is loopback. For remote use configure STUDIO_TEAM_ORIGIN with an HTTPS origin and reverse proxy preserving Host and WebSocket upgrades. All members share all team projects. Back up the dedicated SQLite volume. Invitations expire after 24 hours. Revoke a member with `docker compose exec canvas studio revoke username`. Agent keys issued by `docker compose exec canvas studio agent-key label` have editor access for 30 days. Set STUDIO_TEAM_URL and STUDIO_TEAM_KEY on the MCP client. Use revoke-keys to invalidate agent keys and comment grants. Server-side filesystem tools are disabled for remote agents.

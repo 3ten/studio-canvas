@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict');
+class Element {
+  constructor(tagName){Object.assign(this,{tagName,style:{},children:[],dataset:{},clientWidth:1200,clientHeight:800})}
+  append(child){this.children.push(child)}
+  add(child){this.append(child)}
+  replaceChildren(...children){this.children=children}
+  setAttribute(name,value){this[name]=value}
+  showModal(){}
+  remove(){}
+  close(){this.onclose()}
+  all(){return [this,...this.children.flatMap(n=>n.all())]}
+}
+global.window=global;
+global.document={body:new Element('body'),head:new Element('head'),createElement:t=>new Element(t),getElementById:()=>null};
+global.Option=Element;
+global.ResizeObserver=class{observe(){}disconnect(){}};
+const storage=new Map();
+global.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+require('./studio/static/review.js');
+const project={id:81,artifacts:[{id:2,title:'Test',versions:[{id:9,content:'<main>Demo</main>'}]}]};
+const preview=a=>Object.assign(new Element('IFRAME'),{srcdoc:a.versions[0].content});
+const open=opts=>studioReview(project,preview,opts);
+const dialog=()=>document.body.children.at(-1);
+const find=fn=>dialog().all().filter(fn);
+const sheets=()=>find(n=>n.className==='rv-sheet');
+const click=text=>find(n=>n.textContent===text)[0].onclick();
+open({mode:'themes'});
+assert.equal(sheets().length,3);
+for(const [i,name] of ['light','green','black'].entries()){
+  const doc=sheets()[i].children[0].srcdoc;
+  assert.ok(doc.includes('dataset.theme="'+name+'"')&&doc.endsWith('</script>'));
+}
+click('Зелёная');click('+');
+assert.equal(sheets().length,2);
+assert.equal(new Set(sheets().map(n=>n.style.transform)).size,1);
+const transform=sheets()[0].style.transform;
+dialog().close();open();
+assert.equal(sheets().length,2);
+assert.equal(sheets()[0].style.transform,transform);
+assert.equal(project.artifacts.length,1);
+assert.equal(project.artifacts[0].versions.length,1);
+click('Ползунок');assert.equal(find(n=>n.role==='slider').length,1);
+click('▶ Прототип');assert.equal(sheets().length,1);
+const shot=preview(project.artifacts[0]);
+studioThemes.apply(shot,'black',project,'<img src="data:image/png;base64,abc">');
+assert.equal(shot.srcdoc,'<main>Demo</main>');
+console.log('Theme comparison OK');

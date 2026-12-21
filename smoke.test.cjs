@@ -23,7 +23,7 @@ async function request(method,params){
 }
 (async()=>{
  const call=(name,args={})=>request('tools/call',{name:'canvas_'+name,arguments:args});
- const list=await request('tools/list',{});assert.equal(list.tools.length,22);
+ const list=await request('tools/list',{});assert.equal(list.tools.length,25);
  await call('add_frame',{title:'Shared',kind:'html',content:'<h1>demo</h1>'});
  const href=JSON.parse((await call('open')).content[0].text).url;
  const origin=new URL(href).origin;

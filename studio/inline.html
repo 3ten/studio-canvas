@@ -6,22 +6,43 @@ dialog iframe{width:100%;height:405px;border:none;background:white}dialog button
 @media(min-width:760px){#board{height:clamp(710px,72vw,1000px)}dialog iframe{height:clamp(600px,62vw,880px)}}
 </style>
 <div id="board"></div>
-<div style="display:flex;align-items:center;gap:12px;padding-top:6px;font-size:12px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;font-size:12px">
 <label style="cursor:pointer;border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px">＋ Скриншот<input hidden multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
 <button id="feedback" type="button">Замечания</button>
 <span id="status" role="status">Изменения остаются в этом окне</span></div><dialog><button>Закрыть</button><section></section></dialog>
 <script>@@CANVAS@@
 const project=@@PROJECT@@;
+let bridge=false,pending=[],sync;
+addEventListener('message',e=>{
+ if(e.source!==parent||parent===window)return;
+ if(e.data?.studio==='ready'&&!project.live){
+   bridge=true;document.getElementById('feedback').textContent='Отправить замечания';
+ }else if(e.data?.studio==='saved'&&pending.length){
+   const ok=Number.isInteger(e.data.revision);
+   if(ok){project.revision=e.data.revision;pending.forEach(id=>initialComments.add(id))}
+   else bridge=false;
+   pending=[];document.getElementById('feedback').disabled=false;
+   document.getElementById('status').textContent=ok?'Замечания отправлены':'Отправка не подтверждена. Нажмите ещё раз для копирования';
+ }
+});
 const initialComments=new Set((project.marks||[]).map(m=>m.id));
 document.getElementById('feedback').onclick=()=>{
  const comments=(project.marks||[]).filter(m=>m.type==='comment'&&!initialComments.has(m.id)&&m.text);
  const label=document.getElementById('status');
  if(!comments.length){label.textContent='Новых замечаний нет';return}
+ if(bridge){
+   pending=comments.map(c=>c.id);document.getElementById('feedback').disabled=true;
+   parent.postMessage({studio:'feedback',canvas:project.id,revision:project.revision,comments},'*');
+   label.textContent='Отправка…';return;
+ }
  let text=document.getElementById('notes');
  if(!text){text=document.createElement('textarea');text.id='notes';text.style.cssText='position:absolute;bottom:60px;left:5%;width:90%;height:100px;z-index:100';document.body.append(text)}
  text.value=JSON.stringify({canvas:project.id,revision:project.revision,comments});
  text.focus();text.select();
- label.textContent='Скопируйте JSON в чат для canvas_import_feedback';
+ let copied=false;
+ try{copied=document.execCommand('copy')}catch{}
+ label.textContent=copied?'Скопировано · вставьте на основной холст или в чат':'Скопируйте выделенный текст и вставьте на основной холст или в чат';
+ if(copied)text.remove();
  text.onblur=()=>text.remove();
 };
 const dialog=document.querySelector('dialog');
@@ -40,16 +61,25 @@ function preview(a){
 }
 const board=window.StudioCanvas(document.getElementById('board'),{
   viewScope: project.viewScope,
-  review:()=>window.studioReview(project,preview),
+  review:options=>window.studioReview(project,preview,options),
   preview,
   save(pid,id,box){project.artifacts.find(a=>a.id===Number(id)).layout={...box}},
-  saveMarks(pid,marks){project.marks=marks},
+  saveMarks(pid,marks){
+    const before=project.marks;project.marks=marks;
+    sync?.(before,marks);
+  },
   open(id){
     dialog.querySelector('section').replaceChildren(preview(project.artifacts.find(a=>a.id===Number(id))));
     dialog.showModal();
   }
 });
 board.update(project);
+if(project.live){
+ document.getElementById('feedback').textContent='Копировать замечания';
+ sync=window.connectStudioComments(project,board,document.getElementById('status'),comments=>{
+   initialComments.clear();for(const c of comments)initialComments.add(c.id);
+ });
+}
 if(project.comparison)window.studioReview(project,preview);
 const picker=document.querySelector('input[type=file]');
 const root=document.getElementById('board');

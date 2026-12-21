@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "2.0.0"
+const version = "2.1.0"
 
 func main() {
 	args := os.Args[1:]
@@ -24,10 +24,25 @@ func main() {
 	db := openStore(dir)
 	defer db.Close()
 	port := env("PORT", "8765")
+	addr := "127.0.0.1:" + port
+	if teamOrigin() != "" {
+		initTeam(db)
+		addr = env("STUDIO_BIND", "127.0.0.1") + ":" + port
+		if args[0] != "serve" {
+			switch args[0] {
+			case "invite", "agent-key", "revoke", "revoke-keys":
+				teamCommand(db, args)
+				return
+			}
+			log.Fatal("Team server accepts serve, invite, revoke, agent-key or revoke-keys")
+		}
+	} else if (store{db}).one("SELECT uid FROM spaces WHERE environment='team'") != nil {
+		log.Fatal("Use STUDIO_TEAM_ORIGIN for team databases")
+	}
 	switch args[0] {
 	case "serve":
 		fmt.Println("http://127.0.0.1:" + port)
-		srv := http.Server{Addr: "127.0.0.1:" + port, Handler: api(db, port), ReadHeaderTimeout: 10 * time.Second}
+		srv := http.Server{Addr: addr, Handler: api(db, port), ReadHeaderTimeout: 10 * time.Second}
 		log.Fatal(srv.ListenAndServe())
 	case "call":
 		cliCall(db, localConfig(db, must(os.Getwd())), args[1:])

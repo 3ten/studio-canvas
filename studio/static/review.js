@@ -2,6 +2,8 @@
   const css = document.createElement('style');
   css.textContent = `
   dialog.rv{position:fixed;inset:0;margin:auto;padding:0;width:min(1440px,97%);height:94%;max-height:94%;max-width:97%;border:1px solid #ccc6ba;border-radius:16px;background:#fcfaf6;color:#302d28;font:13px system-ui;overflow:hidden}
+  .rv [hidden]{display:none!important}
+  .rv .rv-label{position:absolute;top:8px;left:8px;padding:4px 9px;border-radius:20px;box-shadow:0 1px 5px #0002;background:#fff;color:#302d28;pointer-events:none}
   .rv::backdrop{background:#17141188}
   .rv[open]{display:flex;flex-direction:column}
   .rv *{box-sizing:border-box}
@@ -29,14 +31,51 @@
   `;
   document.head.append(css);
 
+  const themes={
+    light:['Светлая','#f6f7fa','#ffffff','#192236','#425cda'],
+    green:['Зелёная','#e5f4eb','#f8fff9','#143d2d','#08784e'],
+    dark:['Тёмная','#20232b','#303540','#f1f3fc','#a2adff'],
+    black:['Чёрная','#000000','#151515','#ffffff','#ffc755'],
+    brand:['Своя','#fffaf1','#ffffff','#302d28','#a44227']
+  };
+  function applyTheme(node,name,tokens={}){
+    const [,background,surface,ink,accent]=themes[name];
+    const colors={background,surface,ink,accent};
+    if(name==='brand')for(const k of Object.keys(colors)){
+      if(/^#[a-f0-9]{6}$/i.test(tokens[k]))colors[k]=tokens[k];
+    }
+    const dark=parseInt(colors.background.slice(1,3),16)*.299+parseInt(colors.background.slice(3,5),16)*.587+parseInt(colors.background.slice(5),16)*.114<128;
+    const font=['Georgia','Arial','monospace'].includes(tokens.font)?tokens.font:'system-ui';
+    const radius=Number.isFinite(tokens.radius)?tokens.radius:12;
+    if(node.tagName!=='IFRAME'){
+      Object.assign(node.style,{background:colors.background,color:colors.ink,fontFamily:font});return;
+    }
+    node.srcdoc+=`<style>:root{color-scheme:${dark?'dark':'light'};--studio-bg:${colors.background};--studio-surface:${colors.surface};--studio-text:${colors.ink};--studio-accent:${colors.accent};--studio-radius:${radius}px;--studio-font:${font}}
+      :where(html,body){background:var(--studio-bg);color:var(--studio-text);font-family:var(--studio-font)}
+      :where(button,input,select){accent-color:var(--studio-accent)}
+      </style><script>document.documentElement.dataset.theme="${name}";document.documentElement.classList.toggle("dark",${dark});window.dispatchEvent(new Event('studio-theme'))<\/script>`;
+  }
+
+  const isImage=content=>/<img[^>]+src=["']data:image/i.test(content)&&!/<(?:button|main|section|nav|form)\b/i.test(content);
+  window.studioThemes={
+    entries:Object.entries(themes).map(([k,v])=>[k,v[0]]),
+    apply(node,name,project,content){
+      if(Object.hasOwn(themes,name)&&!isImage(content))applyTheme(node,name,project.tokens||{});
+    }
+  };
   window.studioReview = function(project, preview, options={}) {
     const items = project.artifacts.flatMap(a=>a.versions.map((v,i)=>({a,v,i})));
     if (!items.length) return;
     const key='studio:review:2:'+(project.viewScope||'local')+':'+project.id;
-    let state={mode:'side',split:50,zoom:1,x:0,y:0,device:'auto',theme:'light'};
+    let state={mode:'side',split:50,zoom:1,x:0,y:0,device:'auto',theme:'light',compareThemes:['light','green','black']};
     try { Object.assign(state,JSON.parse(localStorage.getItem(key))) } catch {}
     function remember(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
-    if(!['side','wipe'].includes(state.mode))state.mode='side';
+    const names=Object.keys(themes);
+    if(!names.includes(state.theme))state.theme='light';
+    const chosen=names.filter(k=>Array.isArray(state.compareThemes)&&state.compareThemes.includes(k));
+    state.compareThemes=chosen.length>=2?chosen:['light','black'];
+    if(project.comparison&&['themes','diff'].includes(state.mode))state.mode='side';
+    if(!['side','wipe','themes','diff'].includes(state.mode))state.mode='side';
     const get=id=>items.find(it=>it.v.id===Number(id));
     const last=a=>items.filter(it=>it.a===a).at(-1);
     const requested=project.comparison;
@@ -45,7 +84,8 @@
     let a=get(requested?.left||options.left)||(!focus&&get(state.left))||
       items.filter(it=>it.a===b.a&&it!==b&&it.v.status==='approved').at(-1)||
       items.filter(it=>it.a===b.a&&it!==b).at(-1)||items.find(it=>it!==b)||b;
-    let proto=options.proto||items.length===1, linking=false, drag=null;
+    if(options.mode==='themes')state.mode='themes';
+    let proto=options.proto||(items.length===1&&state.mode!=='themes'), linking=false, drag=null;
     const dialog=document.createElement('dialog');
     dialog.className='rv';dialog.setAttribute('aria-label','Проверка экранов');
     document.body.append(dialog);
@@ -72,10 +112,12 @@
     const bar=el(dialog,'div','rv-row');
     const side=button(bar,'Рядом',()=>setMode('side'));
     const wipe=button(bar,'Ползунок',()=>setMode('wipe'));
+    const compareThemes=button(bar,'Темы рядом',()=>setMode('themes'));
+    const diff=button(bar,'Разница',()=>setMode('diff'));
     const play=button(bar,'▶ Прототип',()=>setMode('play'));
     const devices={auto:null,phone:[390,844],tablet:[820,1180],desktop:[1440,900]};
     select(bar,'Устройство',[['auto','Оригинал'],['phone','Телефон'],['tablet','Планшет'],['desktop','Компьютер']],state.device,v=>{state.device=v;reset();draw()});
-    select(bar,'Тема',[['light','Светлая'],['dark','Тёмная']],state.theme,v=>{state.theme=v;draw()});
+    const single=select(bar,'Тема',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
     button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Закрыть сравнение');
     const picks=el(dialog,'div','rv-row');
     const groups=[...new Set(project.artifacts.map(f=>f.section?.name).filter(Boolean))];
@@ -93,6 +135,12 @@
     const swap=button(picks,'⇄',()=>{[a,b]=[b,a];draw()});
     const right=select(picks,'Справа',variants(),b.v.id,v=>{b=get(v);draw()});
     right.className='rv-pick';
+    const palette=el(dialog,'div','rv-row');
+    const choices=names.map(k=>button(palette,themes[k][0],()=>{
+      const next=names.filter(n=>n===k?!state.compareThemes.includes(n):state.compareThemes.includes(n));
+      if(next.length>=2){state.compareThemes=next;draw()}
+    }));
+    el(palette,'span','','Выберите минимум две темы');
     const stage=el(dialog,'div','rv-stage');
     const controls=el(dialog,'div','rv-row');
     button(controls,'−',()=>scale(.8));
@@ -111,8 +159,8 @@
     function position(){
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const paneWidth=!proto&&state.mode==='side'?(w-2)/2:w;
-      const base=proto?b.a:a.a;
+      const paneWidth=divider?w:(w-2*(sheets.length-1))/sheets.length;
+      const base=proto||state.mode==='themes'?b.a:a.a;
       const [width,height]=devices[state.device]||[base.layout?.w||960,base.layout?.h||640];
       const factor=Math.min(paneWidth/width,h/height)*state.zoom;
       for(const {sheet,pane} of sheets){
@@ -126,22 +174,67 @@
       pct.textContent=Math.round(state.zoom*100)+'%';remember();
     }
     function split(n){state.split=Math.max(0,Math.min(100,n));position()}
+    const pixels=item=>item.v.content?.match(/<img[^>]+src=["'](data:image\/(?:png|webp|jpeg);base64,[a-z0-9+/=]+)["']/i)?.[1];
+    async function difference(sheet){
+      try{
+        const [l,r]=await Promise.all([a,b].map(async it=>{
+          const img=new Image();img.src=pixels(it);await img.decode();return img;
+        }));
+        if(!sheet.isConnected)return;
+        if(l.width!==r.width||l.height!==r.height)throw Error('Для разницы нужны одинаковые размеры снимков');
+        if(l.width*l.height>12000000)throw Error('Лимит сравнения — 12 Мп');
+        const c=el(sheet,'canvas');c.width=l.width;c.height=l.height;
+        c.style.cssText='width:100%;height:100%;object-fit:contain';
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        const read=img=>{
+          ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);
+          return ctx.getImageData(0,0,c.width,c.height);
+        };
+        const before=read(l).data,after=read(r),d=after.data;
+        let count=0;
+        for(let i=0;i<d.length;i+=4){
+          if(before[i]!==d[i]||before[i+1]!==d[i+1]||before[i+2]!==d[i+2]||before[i+3]!==d[i+3]){
+            count++;d[i]=245;d[i+1]=39;d[i+2]=92;d[i+3]=255;
+          }else d[i+3]*=.28;
+        }
+        ctx.putImageData(after,0,0);
+        hint.textContent='Изменено '+(100*count/(c.width*c.height)).toFixed(2)+'% пикселей';
+      }catch(e){if(sheet.isConnected)hint.textContent=e.message}
+    }
     function draw(){
       stage.replaceChildren();sheets=[];divider=null;
-      left.hidden=swap.hidden=proto;
+      diff.hidden=!(pixels(a)&&pixels(b));
+      if(diff.hidden&&state.mode==='diff')state.mode='side';
+      const delta=!proto&&state.mode==='diff';
+      diff.setAttribute('aria-pressed',String(delta));
+      const multi=!proto&&state.mode==='themes';
+      single.hidden=multi||delta;
+      left.hidden=swap.hidden=multi||proto;
+      palette.hidden=!multi;
+      compareThemes.setAttribute('aria-pressed',String(multi));
+      choices.forEach((btn,i)=>{
+        const active=state.compareThemes.includes(names[i]);
+        btn.setAttribute('aria-pressed',String(active));
+        btn.disabled=active&&state.compareThemes.length===2;
+      });
       left.value=a.v.id;right.value=b.v.id;
       if(!proto){state.left=a.v.id;state.right=b.v.id;}
       for(const [btn,enabled] of [[side,!proto&&state.mode==='side'],[wipe,!proto&&state.mode==='wipe'],[play,proto]])btn.setAttribute('aria-pressed',String(enabled));
       stage.dataset.dark=state.theme==='dark';
       hint.textContent=proto?'Нажмите на точку перехода':'Общий масштаб · тяните для перемещения';
-      for(const item of proto?[b]:[a,b]){
+      const panes=delta?[]:multi?state.compareThemes.map(name=>[b,name]):(proto?[b]:[a,b]).map(item=>[item,state.theme]);
+      if(delta){
+        const pane=el(stage,'div','rv-pane'),sheet=el(pane,'div','rv-sheet');
+        sheets.push({pane,sheet});difference(sheet);
+      }
+      for(const [item,name] of panes){
         const pane=el(stage,'div','rv-pane');
         const sheet=el(pane,'div','rv-sheet');
         const node=preview({...item.a,versions:[item.v]});
-        if(node.tagName==='IFRAME'){
-          const dark=state.theme==='dark';
-          node.srcdoc+='<style>:root{color-scheme:'+state.theme+'}html{background:'+(dark?'#181818':'white')+';color:'+(dark?'#eee':'#222')+'}</style><script>document.documentElement.dataset.theme="'+state.theme+'";document.documentElement.classList.toggle("dark",'+dark+')<\\/script>';
-        }
+        if(isImage(item.v.content)){
+          hint.textContent='У изображения фиксированные цвета. Для тем нужен HTML.';
+        }else applyTheme(node,name,project.tokens||{});
+        if(multi)el(pane,'span','rv-label',themes[name][0]);
         node.style.pointerEvents=proto&&!linking?'auto':'none';sheet.append(node);
         sheets.push({pane,sheet});
         if(proto&&!linking)for(const link of project.links||[]){
@@ -193,6 +286,18 @@
       const input=(parent,title,value='')=>{
         const n=el(parent,'input');n.placeholder=title;n.setAttribute('aria-label',title);n.value=value;return n;
       };
+      const tokens={...project.tokens};
+      const design=el(panel,'div','rv-row');
+      el(design,'strong','','Своя тема');
+      for(const [i,key] of ['background','surface','ink','accent'].entries()){
+        const label=el(design,'label','',['Фон','Карточки','Текст','Акцент'][i]);
+        const color=input(label,key);color.type='color';color.value=tokens[key]||themes.brand[i+1];
+        color.oninput=()=>tokens[key]=color.value;
+      }
+      button(design,'Применить к проекту',()=>action('design',{tokens},()=>{
+        project.tokens=tokens;state.theme=single.value='brand';
+        if(!state.compareThemes.includes('brand'))state.compareThemes.push('brand');
+      }));
       const section=input(row,'Название раздела',frame.section?.name);
       button(row,'Назначить раздел',()=>action('create_section',{name:section.value,artifacts:[frame.id]},s=>frame.section=s));
       const src=el(panel,'div','rv-row');

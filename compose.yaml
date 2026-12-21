@@ -1,0 +1,13 @@
+services:
+  canvas:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      STUDIO_TEAM_ORIGIN: ${STUDIO_TEAM_ORIGIN:-http://127.0.0.1:8765}
+      STUDIO_GOOGLE_CLIENT_ID: ${STUDIO_GOOGLE_CLIENT_ID:-}
+    volumes:
+      - canvas-data:/data
+volumes:
+  canvas-data:

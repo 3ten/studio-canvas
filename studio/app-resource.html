@@ -1,19 +1,34 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}iframe{width:100%;height:590px;border:none}</style>
 <div id="waiting">Studio Canvas</div>
 <script>
+let frame,seq=1,pending=0;
 const send=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
 addEventListener('message',e=>{
+ if(frame&&e.source===frame.contentWindow&&e.data?.studio==='feedback'&&!pending){
+   const {canvas,revision,comments}=e.data;
+   pending=++seq;
+   send({id:pending,method:'tools/call',params:{name:'canvas_import_feedback',arguments:{canvas,revision,comments}}});
+   const id=pending;
+   setTimeout(()=>{if(pending===id){pending=0;frame.contentWindow.postMessage({studio:'saved'},'*')}},30000);
+   return;
+ }
  if(e.source!==parent||e.data?.jsonrpc!=='2.0')return;
  const m=e.data;
+ if(pending&&m.id===pending){
+   pending=0;let revision;
+   try{if(!m.result.isError)revision=JSON.parse(m.result.content[0].text).revision}catch{}
+   frame.contentWindow.postMessage({studio:'saved',revision},'*');
+ }
  if(m.id===1&&m.result)send({method:'ui/notifications/initialized',params:{}});
  if(m.method==='ui/notifications/tool-result'){
    const html=m.params?._meta?.studioHTML;
    if(typeof html!=='string')return;
-   const frame=document.createElement('iframe');
+   pending=0;frame=document.createElement('iframe');
+   frame.onload=()=>frame.contentWindow.postMessage({studio:'ready'},'*');
    frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=html;
    document.body.replaceChildren(frame);
    send({method:'ui/notifications/size-changed',params:{height:600}});
  }
 });
-send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.0.0'},appCapabilities:{}}});
+send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.0'},appCapabilities:{}}});
 </script>

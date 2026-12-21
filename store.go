@@ -114,6 +114,7 @@ func (s store) boards(uid int64, content bool) []M {
 	for _, p := range boards {
 		p["sections"] = s.rows("SELECT id,name FROM sections WHERE project=? ORDER BY id", p["id"])
 		p["links"] = s.rows("SELECT id,source,target,u,v,label FROM transitions WHERE project=? ORDER BY id", p["id"])
+		p["tokens"] = s.design(id(p, "id"), M{})
 		p["revision"] = 0
 		p["marks"] = []M{}
 		if a := s.one("SELECT revision,marks FROM annotations WHERE project=?", p["id"]); a != nil {
@@ -124,6 +125,7 @@ func (s store) boards(uid int64, content bool) []M {
 		for _, a := range frames {
 			a["section"] = s.one("SELECT id,name FROM sections JOIN membership ON section=id WHERE artifact=?", a["id"])
 			a["source"] = s.one("SELECT widget,test,commit_ref AS revision FROM sources WHERE artifact=?", a["id"])
+			a["parentVersion"] = s.one("SELECT parent_version FROM branches WHERE artifact=?", a["id"])["parent_version"]
 			a["layout"] = s.one("SELECT x,y,w,h FROM frames WHERE artifact=?", a["id"])
 			a["versions"] = s.rows("SELECT "+cols+" FROM versions WHERE artifact=? ORDER BY id", a["id"])
 		}

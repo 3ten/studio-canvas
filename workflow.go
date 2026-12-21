@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func (s store) workflow(uid, pid int64, name string, m M) M {
@@ -106,5 +108,45 @@ func (s store) compare(pid int64, m M) M {
 			pair = append(pair, row)
 		}
 	}
-	return M{"id": pid, "name": "Сравнение", "marks": []M{}, "artifacts": pair, "comparison": M{"left": m["left"], "right": m["right"]}}
+	return M{"id": pid, "tokens": s.design(pid, M{}), "name": "Сравнение", "marks": []M{}, "artifacts": pair, "comparison": M{"left": m["left"], "right": m["right"]}}
+}
+
+// collect imports exports only from a named directory inside the active project.
+func (s store) collect(uid, pid int64, root string, m M) M {
+	path := field(m, "path", 4096)
+	if !filepath.IsLocal(path) {
+		fail(400, "Use a project-relative folder")
+	}
+	dir := must(os.OpenRoot(root))
+	defer dir.Close()
+	files := must(fs.ReadDir(dir.FS(), filepath.ToSlash(path)))
+	frames := []M{}
+	total := 0
+	for _, entry := range files {
+		if !entry.Type().IsRegular() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		name := entry.Name()
+		rel := filepath.Join(path, name)
+		data := M{"project": pid, "title": name}
+		switch strings.ToLower(filepath.Ext(name)) {
+		case ".png", ".jpg", ".jpeg", ".webp":
+			data["kind"] = "html"
+			data["content"] = capture(root, M{"path": rel})
+		case ".svg":
+			if must(entry.Info()).Size() > 8<<20 {
+				fail(400, "SVG too large")
+			}
+			data["kind"] = "svg"
+			data["content"] = string(must(dir.ReadFile(rel)))
+		default:
+			continue
+		}
+		total += len(data["content"].(string))
+		if len(frames) >= 50 || total > 64<<20 {
+			fail(400, "Import up to 50 files / 64 MiB per folder")
+		}
+		frames = append(frames, s.save(uid, data, ""))
+	}
+	return M{"frames": frames}
 }

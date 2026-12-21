@@ -1,0 +1,11 @@
+*
+!*.go
+!go.mod
+!go.sum
+!studio/
+studio/*
+!studio/static/
+!studio/schema.sql
+!studio/inline.html
+!studio/app-resource.html
+!studio/tools.json
