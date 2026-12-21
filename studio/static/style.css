@@ -397,6 +397,8 @@ textarea {
 }
 
 .sidebar-actions {
+  display:grid;
+  gap:6px;
   padding: 4px 14px 12px;
 }
 

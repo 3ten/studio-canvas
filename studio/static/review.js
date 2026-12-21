@@ -27,6 +27,14 @@
   .rv .rv-row strong{font-size:14px}
   .rv .rv-stage[data-dark=true] .rv-pane{background:#282828}
   .rv .rv-stage[data-dark=true] .rv-sheet{background:#181818;color:white}
+  .rv .rv-palette{background:#f5f1eb}
+  .rv button:focus:not(:focus-visible){outline:none}
+  .rv button:disabled{cursor:default}
+  .rv .rv-row{row-gap:7px}
+  .rv .rv-label{font-size:12px;font-weight:550}
+  .rv .rv-row span{font-size:12px;color:#72695f}
+  .rv .rv-row button,.rv select{min-height:31px}
+  .rv .rv-row .rv-close{font-size:18px;line-height:1;width:32px}
   @media(max-width:550px){.rv .rv-row{padding:5px;gap:4px}.rv button,.rv select{padding:5px;font-size:12px}.rv .rv-row select{max-width:116px}}
   `;
   document.head.append(css);
@@ -129,13 +137,13 @@
       a=get(list[0][0]);b=get(list.at(-1)[0]);draw();
     });
     const labels={draft:'Черновик',review:'На проверке',approved:'Согласовано',implemented:'Реализовано'};
-    const variants=()=>items.map(({a,v,i})=>[v.id,(a.section?a.section.name+' / ':'')+a.title+' · '+(requested?'#'+v.id:'v'+(i+1))+' · '+(labels[v.status]||'')]);
+    const variants=()=>items.map(({a,v,i})=>[v.id,(a.section?a.section.name+' / ':'')+a.title+' · '+(requested?'#'+v.id:'v'+(i+1))+' · '+(labels[v.status]||labels.draft)]);
     const left=select(picks,'Слева',variants(),a.v.id,v=>{a=get(v);draw()});
     left.className='rv-pick';
     const swap=button(picks,'⇄',()=>{[a,b]=[b,a];draw()});
     const right=select(picks,'Справа',variants(),b.v.id,v=>{b=get(v);draw()});
     right.className='rv-pick';
-    const palette=el(dialog,'div','rv-row');
+    const palette=el(dialog,'div','rv-row');palette.className='rv-row rv-palette';
     const choices=names.map(k=>button(palette,themes[k][0],()=>{
       const next=names.filter(n=>n===k?!state.compareThemes.includes(n):state.compareThemes.includes(n));
       if(next.length>=2){state.compareThemes=next;draw()}

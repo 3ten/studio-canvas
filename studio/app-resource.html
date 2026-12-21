@@ -42,11 +42,11 @@ addEventListener('message',e=>{
    for(const r of requests.values())clearTimeout(r.timer);
    requests.clear();canvas=meta.studioCanvas;
    frame=document.createElement('iframe');
-   frame.onload=()=>{if(available&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas},'*')};
+   frame.onload=()=>{frame.contentWindow.postMessage({studio:'embedded'},'*');if(available&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas},'*')};
    frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=meta.studioHTML;
    document.body.replaceChildren(frame);
    send({method:'ui/notifications/size-changed',params:{height:600}});
  }
 });
-send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.1'},appCapabilities:{}}});
+send({id:1,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'studio-canvas',version:'2.1.2'},appCapabilities:{}}});
 </script>

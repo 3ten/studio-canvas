@@ -1161,7 +1161,36 @@
     "    left: 8px;",
     "    padding: 4px 10px;",
     "  }",
-    "}"
+    "}",
+    `
+    .sc-root{container-type:inline-size;--accent:#b94d2f;--accent-hover:#9e3f25;--accent-soft:#f6e5dd;--accent-ring:#b94d2f33;--border:#e0d9ce;--border-strong:#d4cbbe;--radius:10px}
+    .sc-hud-project{max-width:min(340px,calc(100% - 244px));height:32px;top:12px;left:12px;border-radius:10px}
+    .sc-review-menu{position:absolute;right:12px;top:12px;z-index:15;display:flex;align-items:center;gap:4px;padding:3px;background:#fffdf9;border:1px solid #e0d9ce;border-radius:11px;box-shadow:0 2px 6px #3025100a}
+    .sc-review-menu select,.sc-review-menu button{font:500 12px system-ui;height:28px;cursor:pointer;border:none;background:transparent;color:#433d36;padding:0 7px;border-radius:7px}
+    .sc-review-menu select{width:111px}
+    .sc-review-menu button{background:#f3eee6}
+    .sc-review-menu :is(button,select):hover{background:#ebe3d8}
+    .sc-comment-editor-right{margin-left:auto}
+    .sc-frame-header{container-type:inline-size}
+    @container(max-width:280px){.sc-frame-header .sc-frame-meta{display:none}}
+    @container(max-width:210px){.sc-frame-header .sc-frame-badge{display:none}}
+    @container(max-width:690px){.sc-toolbar .sc-btn-label-hide-sm{display:none}.sc-toolbar .sc-btn-fit-sm{padding:0;width:30px}}
+    @container(max-width:540px){
+      .sc-hud-project{left:8px;top:8px;max-width:calc(100% - 219px);height:36px;padding:0 9px}
+      .sc-hud-project-count,.sc-hud-project-sel{display:none}
+      .sc-review-menu{top:8px;right:8px}
+      .sc-toolbar{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;align-items:center;gap:3px;width:min(306px,calc(100% - 12px));padding:5px;bottom:8px}
+      .sc-toolbar .sc-tool-group{display:contents}
+      .sc-toolbar .sc-sep,.sc-toolbar .sc-btn-label-hide-sm{display:none}
+      .sc-toolbar .sc-btn{width:100%;height:31px;min-width:0;padding:0}
+      .sc-toolbar .sc-btn-zoom{grid-column:span 2}
+      .sc-toolbar .sc-btn-fit-sm{grid-column:span 2}
+      .sc-toolbar:not(:has(.sc-btn-accent)) .sc-btn-fit-sm{grid-column:span 3}
+      .sc-toolbar .sc-btn-fit-sm .sc-btn-label-hide-sm{display:inline}
+      .sc-context-bar{bottom:94px}
+    }
+    @container(max-width:310px){.sc-hud-project{display:none}}
+    `
   ].join("\n");
 
   function injectStyles() {
@@ -2049,18 +2078,17 @@
     if(opts.review){
       const reviewButton=document.createElement("button");
       reviewButton.className="sc-btn";
-      reviewButton.style.cssText="position:absolute;right:12px;top:12px;z-index:15;background:#fffaf1;border:1px solid #d6cec2;color:#332d27";
+
 
       reviewButton.onclick=()=>{if(currentProject?.artifacts.length)opts.review();else showToast("Добавьте экран")};
       const group=document.createElement("div");
-      group.style.cssText="position:absolute;right:12px;top:12px;z-index:15;display:flex;gap:4px;max-width:95%";
-      reviewButton.style.position="static";
+      group.className="sc-review-menu";
+
       reviewButton.textContent="Сравнить";
       themePicker.setAttribute("aria-label","Оформление холста");
       themePicker.add(new Option("Оригинал",""));
       for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
       themePicker.add(new Option("Темы рядом…","compare"));
-      themePicker.style.cssText="font:12px system-ui;border:1px solid #d6cec2;border-radius:8px;background:#fffaf1;color:#332d27;padding:4px";
       let lastTheme="";
       themePicker.onfocus=()=>lastTheme=themePicker.value;
       themePicker.onchange=()=>{
@@ -3298,7 +3326,7 @@
         left = pt.x - edW - 14;
       }
       left = clamp(left, 12, Math.max(12, vw - edW - 12));
-      var maxTop = Math.max(12, vh - edH - 68);
+      var maxTop = Math.max(12, vh - edH - Math.max(68,toolbar.offsetHeight+22));
       top = clamp(top, 12, maxTop);
 
       commentEditor.style.left = Math.round(left) + "px";
