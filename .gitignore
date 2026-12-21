@@ -2,3 +2,6 @@
 .DS_Store
 *.sqlite*
 .env*
+
+/*.tgz
+/studio-canvas

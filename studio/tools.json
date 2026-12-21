@@ -1,0 +1,168 @@
+[
+  {
+    "name": "canvas_read",
+    "description": "List this T3 project's canvases, frames and annotations. Pass canvas to read contents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_create",
+    "description": "Create a named canvas in this project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_add_frame",
+    "description": "Save an html, svg or text screen. Supply current T3 thread id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "thread": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "kind",
+        "content",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_update_frame",
+    "description": "Append a version using latest version id as base.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "base": {
+          "type": "integer"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact",
+        "base",
+        "content"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_restore",
+    "description": "Restore a version as a new version.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "base": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact",
+        "base",
+        "version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_screenshot",
+    "description": "Import a PNG/JPEG/WebP capture from a project-relative path. Supply current thread id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "thread": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "path",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_render",
+    "description": "Export this board to a self-contained HTML path. Use html_preview then html_render in T3.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_open",
+    "description": "Get a single-use local Studio link for this project. Start studio-canvas serve if needed. Keep link private.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+]
