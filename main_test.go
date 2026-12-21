@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/http/httptest"
 	"os"
@@ -99,9 +100,32 @@ func TestStudio(t *testing.T) {
 		t.Fatal("review or layout mismatch")
 	}
 	run("restore", M{"artifact": frame["id"], "base": float64(4), "version": float64(3)})
+	ids := []any{frame["id"]}
+	run("create_section", M{"name": "Schedule", "artifacts": ids})
+	run("source", M{"artifact": frame["id"], "widget": "schedule.dart"})
+	call("workflow", M{"project": 2, "action": "selection", "artifact": frame["id"], "element": "button"}, 200)
+	if run("get_selection", M{})["element"] != "button" {
+		t.Fatal("selection")
+	}
+	if tool("batch", M{"operations": []any{M{"tool": "canvas_add_frame", "thread": "x", "title": "A", "content": "a", "kind": "html"}, M{"tool": "invalid"}}})["isError"] != true {
+		t.Fatal("bad batch")
+	}
+	if len(run("read", M{"canvas": float64(2)})["artifacts"].([]any)) != 1 {
+		t.Fatal("partial batch")
+	}
+	run("batch", M{"operations": []any{M{"tool": "canvas_add_frame", "thread": "x", "title": "A", "content": "a", "kind": "html"}}})
+	run("connect", M{"artifact": frame["id"], "target": float64(3), "u": 0.5, "v": 0.4, "label": "Open"})
+	pair := run("compare", M{"artifact": frame["id"], "left": float64(3), "right": float64(4)})
+	defer os.RemoveAll(filepath.Dir(pair["path"].(string)))
+	check(os.WriteFile(filepath.Join(dir, "shot.png"), must(base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")), 0600))
+	impl := run("implementation", M{"artifact": frame["id"], "base": float64(5), "path": "shot.png"})
+	defer os.RemoveAll(filepath.Dir(impl["path"].(string)))
+	if impl["left"] != float64(3) || impl["right"] != float64(7) {
+		t.Fatal(impl)
+	}
 	file := run("render", M{})["path"].(string)
 	defer os.RemoveAll(filepath.Dir(file))
-	html := string(must(os.ReadFile(file)))
+	html := string(must(os.ReadFile(pair["path"].(string))))
 	if !strings.Contains(html, `\u003c/script\u003e`) || strings.Contains(html, "@@PROJECT@@") {
 		t.Fatal("bad export")
 	}

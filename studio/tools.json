@@ -302,5 +302,206 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "canvas_compare",
+    "description": "Export two version IDs for side-by-side or slider review. Set other for a different right frame.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "left": {
+          "type": "integer"
+        },
+        "right": {
+          "type": "integer"
+        },
+        "other": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact",
+        "left",
+        "right"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_create_section",
+    "description": "Group an array of frame IDs in a named section.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "artifacts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_connect",
+    "description": "Add a clickable transition from artifact to target at normalized coordinates u,v (0..1).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "target": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "u": {
+          "type": "number"
+        },
+        "v": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "artifact",
+        "target",
+        "label",
+        "u",
+        "v"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_disconnect",
+    "description": "Remove transition by link ID.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "link": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "link"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_source",
+    "description": "Set source paths and commit reference; omitted fields clear previous values.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "widget": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_batch",
+    "description": "Apply 1-50 operations atomically. Each includes tool and arguments at top level. Allowed canvas_add_frame, canvas_update_frame, canvas_screenshot, canvas_move_frame.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "operations"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_get_selection",
+    "description": "Last selection posted by the local web canvas. Standalone HTML is offline.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_implementation",
+    "description": "After capturing a new project-relative screenshot, append to an HTML frame and export comparison with latest approved version. Pass current version as base.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "base": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact",
+        "base",
+        "path"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

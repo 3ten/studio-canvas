@@ -191,6 +191,8 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 				fallthrough
 			case "/api/save", "/api/generate":
 				return tx.save(uid, m, prompt)
+			case "/api/workflow":
+				return tx.workflow(uid, id(m, "project"), field(m, "action", 32), m)
 			case "/api/layout":
 				return tx.move(uid, m)
 			case "/api/status":

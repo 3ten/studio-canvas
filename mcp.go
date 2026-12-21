@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/jmoiron/sqlx"
-	"io"
+
 	"net/url"
 	"os"
 	"path/filepath"
@@ -20,11 +20,17 @@ func exportBoard(p M, scope string) string {
 		if len(vs) == 0 {
 			continue
 		}
-		v := vs[len(vs)-1]
-		frames = append(frames, M{"id": a["id"], "kind": a["kind"], "layout": a["layout"], "title": a["title"], "versions": []M{{"id": v["id"], "content": v["content"], "status": v["status"]}}})
+		visible := []M{}
+		for i, v := range vs {
+			if p["comparison"] == nil && i != len(vs)-1 {
+				continue
+			}
+			visible = append(visible, M{"id": v["id"], "content": v["content"], "status": v["status"]})
+		}
+		frames = append(frames, M{"id": a["id"], "kind": a["kind"], "layout": a["layout"], "title": a["title"], "versions": visible, "section": a["section"]})
 	}
-	payload := M{"id": p["id"], "name": p["name"], "marks": p["marks"], "revision": p["revision"], "viewScope": hash(scope), "artifacts": frames}
-	page := strings.NewReplacer("@@CANVAS@@", asset("static/canvas.js"), "@@PROJECT@@", encode(payload)).Replace(asset("inline.html"))
+	payload := M{"id": p["id"], "name": p["name"], "marks": p["marks"], "revision": p["revision"], "viewScope": hash(scope), "comparison": p["comparison"], "links": p["links"], "sections": p["sections"], "artifacts": frames}
+	page := strings.NewReplacer("@@CANVAS@@", asset("static/canvas.js")+"\n"+asset("static/review.js"), "@@PROJECT@@", encode(payload)).Replace(asset("inline.html"))
 	path := filepath.Join(must(os.MkdirTemp("", "studio-")), "canvas.html")
 	check(os.WriteFile(path, []byte(page), 0600))
 	return path
@@ -59,6 +65,54 @@ func (s store) call(cfg []string, name string, m M) any {
 	s.owner(uid, pid)
 	data := M{"project": pid, "title": m["title"], "kind": m["kind"], "content": m["content"]}
 	switch name {
+	case "canvas_create_section", "canvas_connect", "canvas_get_selection", "canvas_source", "canvas_disconnect":
+		return s.workflow(uid, pid, strings.TrimPrefix(name, "canvas_"), m)
+	case "canvas_batch":
+		ops, ok := m["operations"].([]any)
+		if !ok || len(ops) == 0 || len(ops) > 50 {
+			fail(400, "Нужно от 1 до 50 действий")
+		}
+		results := []any{}
+		for _, op := range ops {
+			entry, ok := op.(M)
+			if !ok {
+				fail(400, "Неверное действие")
+			}
+			tool := field(entry, "tool", 64)
+			switch tool {
+			case "canvas_add_frame", "canvas_update_frame", "canvas_move_frame", "canvas_screenshot":
+			default:
+				fail(400, "Недопустимое действие")
+			}
+			entry["canvas"] = pid
+			results = append(results, s.call(cfg, tool, entry))
+		}
+		return M{"results": results}
+	case "canvas_compare", "canvas_implementation":
+		if name == "canvas_implementation" {
+			aid := id(m, "artifact")
+			a := s.one("SELECT title,kind FROM artifacts WHERE id=? AND project=?", aid, pid)
+			if a == nil || a["kind"] != "html" {
+				fail(400, "Нужен HTML-экран или скриншот")
+			}
+			approved := s.one("SELECT max(id) AS id FROM versions JOIN reviews ON version=id WHERE artifact=? AND status='approved'", aid)
+			if approved["id"] == nil {
+				fail(409, "Сначала согласуйте версию")
+			}
+			data["title"] = a["title"]
+			data["kind"] = "html"
+			data["artifact"] = aid
+			data["base"] = id(m, "base")
+			data["content"] = capture(root, m)
+			s.save(uid, data, "")
+			v := s.one("SELECT max(id) AS id FROM versions WHERE artifact=?", aid)["id"]
+			s.status(uid, M{"project": pid, "artifact": aid, "version": v, "status": "implemented"})
+			m["left"] = approved["id"]
+			m["right"] = v
+			delete(m, "other")
+		}
+		scope := "[" + encode(envID) + ", " + encode(project) + ", " + encode(pid) + "]"
+		return M{"path": exportBoard(s.compare(pid, m), scope), "left": m["left"], "right": m["right"]}
 	case "canvas_get_feedback", "canvas_resolve_comment", "canvas_import_feedback":
 		return s.feedback(pid, name, m)
 	case "canvas_move_frame", "canvas_set_status":
@@ -80,15 +134,8 @@ func (s store) call(cfg []string, name string, m M) any {
 	case "canvas_add_frame", "canvas_screenshot":
 		thread := field(m, "thread", 512)
 		if name == "canvas_screenshot" {
-			r := must(os.OpenRoot(root))
-			defer r.Close()
-			f := must(r.Open(field(m, "path", 4096)))
-			defer f.Close()
-			if !must(f.Stat()).Mode().IsRegular() {
-				fail(400, "Expected a regular file")
-			}
 			data["kind"] = "html"
-			data["content"] = screenshot(must(io.ReadAll(io.LimitReader(f, (8<<20)+1))))
+			data["content"] = capture(root, m)
 		}
 		result := s.save(uid, data, "")
 		s.exec("INSERT INTO origins VALUES(?,?)", result["id"], "t3-thread://v2/"+url.PathEscape(envID)+"/"+url.PathEscape(thread))

@@ -1605,6 +1605,45 @@
     var world = document.createElement("div");
     world.className = "sc-world";
 
+    const sectionLayer=document.createElement("div");
+    sectionLayer.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:-1";
+    world.append(sectionLayer);
+    const flowLayer = createSvgEl("svg", {"aria-hidden":"true"});
+    flowLayer.style.cssText="position:absolute;overflow:visible;pointer-events:none;width:1px;height:1px;z-index:4";
+    world.append(flowLayer);
+    function drawLinks(){
+      flowLayer.replaceChildren();
+      sectionLayer.replaceChildren();
+      const groups=new Map();
+      for(const a of currentProject?.artifacts||[]){
+        const rect=frames.get(String(a.id))?.layout;
+        if(!a.section||!rect)continue;
+        if(!groups.has(a.section.id))groups.set(a.section.id,{label:a.section.name,rects:[]});
+        groups.get(a.section.id).rects.push(rect);
+      }
+      for(const {label,rects} of groups.values()){
+        const x=Math.min(...rects.map(r=>r.x)),y=Math.min(...rects.map(r=>r.y));
+        const w=Math.max(...rects.map(r=>r.x+r.w))-x,h=Math.max(...rects.map(r=>r.y+r.h))-y;
+        const box=document.createElement("div");
+        box.style.cssText="position:absolute;border:2px dashed #aa856c77;background:#ac775810;border-radius:20px;padding:8px 18px;font:600 19px system-ui;color:#97654b";
+        Object.assign(box.style,{left:(x-22)+"px",top:(y-85)+"px",width:(w+44)+"px",height:(h+110)+"px"});
+        box.textContent=label;sectionLayer.append(box);
+      }
+      for(const link of currentProject?.links || []){
+        const src=frames.get(String(link.source))?.layout;
+        const dst=frames.get(String(link.target))?.layout;
+        if(!src||!dst)continue;
+        const x=src.x+src.w*link.u,y=src.y+src.h*link.v;
+        const endX=dst.x+(dst.x>x?0:dst.w),endY=dst.y+dst.h/2;
+        const sign=dst.x>x?1:-1;
+        const path=createSvgEl("path",{d:"M"+x+" "+y+" C"+(x+sign*100)+" "+y+" "+(endX-sign*110)+" "+endY+" "+endX+" "+endY,fill:"none",stroke:"#b64929","stroke-width":4});
+        const arrow=createSvgEl("path",{d:"M"+endX+" "+endY+" l"+(-sign*22)+" -12 v24 Z",fill:"#b64929"});
+        const circle=createSvgEl("circle",{cx:x,cy:y,r:9,fill:"#b64929",stroke:"white","stroke-width":2});
+        const label=createSvgEl("text",{x:x+14,y:y-12,fill:"#993319",stroke:"white","stroke-width":5,"paint-order":"stroke","font-size":22});
+        label.textContent=link.label;
+        flowLayer.append(path,arrow,circle,label);
+      }
+    }
     var groupBoundsEl = document.createElement("div");
     groupBoundsEl.className = "sc-group-bounds";
     groupBoundsEl.hidden = true;
@@ -1985,6 +2024,14 @@
 
     root.appendChild(viewport);
     root.appendChild(projectHud);
+    if(opts.review){
+      const reviewButton=document.createElement("button");
+      reviewButton.className="sc-btn";
+      reviewButton.style.cssText="position:absolute;right:12px;top:12px;z-index:15;background:#fffaf1;border:1px solid #d6cec2;color:#332d27";
+      reviewButton.textContent="Сравнить · Прототип";
+      reviewButton.onclick=()=>{if(currentProject?.artifacts.length)opts.review();else showToast("Добавьте экран")};
+      root.append(reviewButton);
+    }
     root.appendChild(toastEl);
     root.appendChild(emptyEl);
     root.appendChild(commentEditor);
@@ -2305,6 +2352,7 @@
 
     function applyFrameGeometry(rec, layout) {
       rec.layout = cloneLayout(layout);
+      drawLinks();
       commentsLayer.querySelectorAll(".sc-comment-pin").forEach(function(pin) {
         var m = getMarkById(pin.dataset.markId);
         if (m && String(m.artifact) === rec.id) positionPin(m, pin);
@@ -3063,6 +3111,7 @@
         close();
         if (typeof event.data !== "string" || editingComment?.id !== note.id) return;
         note.element = event.data.slice(0,160);
+        opts.selection?.(currentProjectId,{artifact:note.artifact,version:note.version,u:note.u,v:note.v,element:note.element});
         ceTitleText.textContent = note.element.slice(0,38) || "Комментарий";
       };
       iframe.contentWindow.postMessage({inspect:true,u:note.u,v:note.v},"*",[channel.port2]);
@@ -3631,7 +3680,7 @@
       rec.kind = artifact.kind || "";
       rec.versions = artifact.versions;
 
-      rec.titleEl.textContent = title;
+      rec.titleEl.textContent = (artifact.section ? artifact.section.name + " / " : "") + title;
       rec.titleEl.title = title;
 
       var kindText = formatKind(rec.kind);
@@ -4470,12 +4519,19 @@
           setSelectedSet([], null);
           var note = markState.marks[markState.marks.length-1];
           attachComment(note, targetFrame);
-          if (targetFrame) inspectElement(note, targetFrame);
+          if (targetFrame) {
+            opts.selection?.(currentProjectId,{artifact:note.artifact,version:note.version,u:note.u,v:note.v});
+            inspectElement(note,targetFrame);
+          }
           openCommentEditor(id, true);
         }
         return;
       }
 
+      if (e.type==="pointerup" && ["drag","group-drag","marquee","resize"].includes(interaction.mode)){
+        const pid=currentProjectId;
+        queueMicrotask(()=>opts.selection?.(pid,{artifact:selectedId?Number(selectedId):null,artifacts:Array.from(selectedIds,Number)}));
+      }
       var wasClickPan = interaction.mode === "pan" && !interaction.moved && interaction.clearOnClick;
       var wasCommentClick =
         interaction.mode === "drag-mark" &&
@@ -4626,6 +4682,7 @@
 
     // Space-to-pan & global canvas annotation shortcuts (strictly scoped)
     function onGlobalKeyDown(e) {
+      if(document.querySelector("dialog.rv[open]"))return;
       if (destroyed || !isVisible()) return;
       var active = document.activeElement;
       if (isEditableElement(active)) return;
@@ -5033,6 +5090,7 @@
       updateHistoryUI();
       updateContextBar();
 
+      drawLinks();
       // Auto-fit when opening a project for the first time (or when first artifact arrives)
       var justPopulated = prevArtifactCount === 0 && artifacts.length > 0;
       prevArtifactCount = artifacts.length;

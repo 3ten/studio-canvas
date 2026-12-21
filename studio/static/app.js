@@ -1024,6 +1024,13 @@ ${String(svgMarkup ?? '')}
         showToast(error.message,'error');
       } finally {status.disabled = false;}
     };
+    if (artifact.versions.length>1) {
+      const compare=document.createElement('button');
+      compare.className='btn btn-ghost btn-xs';
+      compare.textContent='Сравнить';
+      compare.onclick=()=>openReview({artifact:artifact.id,right:ver.id});
+      actions.append(compare);
+    }
     card.append(status, actions);
     return card;
   }
@@ -1196,6 +1203,18 @@ ${String(svgMarkup ?? '')}
     render();
   }
 
+  function openReview(options={}) {
+    const p=getActiveProject();
+    window.studioReview(p,framePreview,{...options,
+      action:(action,data)=>apiPost('/api/workflow',{project:p.id,action,...data}),
+      changed:()=>board?.update(p,appState.selectedArtifactId)
+    });
+  }
+  let selectionWrite=Promise.resolve();
+  function saveSelection(project,data){
+    selectionWrite=selectionWrite.then(()=>apiPost('/api/workflow',{project:Number(project),action:'selection',...data}))
+      .catch(e=>showToast(e.message,'error'));
+  }
   function persistFrame(project, artifact, box) {
     project = Number(project);
     artifact = Number(artifact);
@@ -1252,7 +1271,7 @@ ${String(svgMarkup ?? '')}
       el.headerPlaceholder.hidden = true;
       el.emptyState.hidden = el.mobileTabs.hidden = el.workspaceSplit.hidden = true;
       board ??= window.StudioCanvas(canvasRoot, {
-        preview: framePreview, open: showFrame, save: persistFrame, saveMarks,
+        preview: framePreview, review:()=>openReview(), selection:saveSelection, open: showFrame, save: persistFrame, saveMarks,
         create: () => openArtifactModal(getActiveProject().id)
       });
       board.update(activeProject, appState.selectedArtifactId);

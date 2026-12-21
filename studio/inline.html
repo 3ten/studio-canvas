@@ -40,6 +40,7 @@ function preview(a){
 }
 const board=window.StudioCanvas(document.getElementById('board'),{
   viewScope: project.viewScope,
+  review:()=>window.studioReview(project,preview),
   preview,
   save(pid,id,box){project.artifacts.find(a=>a.id===Number(id)).layout={...box}},
   saveMarks(pid,marks){project.marks=marks},
@@ -49,6 +50,7 @@ const board=window.StudioCanvas(document.getElementById('board'),{
   }
 });
 board.update(project);
+if(project.comparison)window.studioReview(project,preview);
 const picker=document.querySelector('input[type=file]');
 const root=document.getElementById('board');
 async function importShots(files){

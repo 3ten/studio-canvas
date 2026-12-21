@@ -9,13 +9,13 @@ Local infinite canvas for HTML prototypes, screenshots and feedback. Includes a 
 Use Node.js 18+ with npm. From any directory:
 
 ```sh
-npx --yes github:3ten/studio-canvas#v1.2.0
+npx --yes github:3ten/studio-canvas#v1.3.0
 ```
 
-Open http://127.0.0.1:8765 and register a local account. Stop with Ctrl+C. The launcher verifies the native executable against the SHA-256 digest pinned in the package and caches it in `~/.studio-canvas/bin/1.2.0`. It never needs a global npm package. The first run requires GitHub access. If Git transport is unavailable, use the .tgz release URL below.
+Open http://127.0.0.1:8765 and register a local account. Stop with Ctrl+C. The launcher verifies the native executable against the SHA-256 digest pinned in the package and caches it in `~/.studio-canvas/bin/1.3.0`. It never needs a global npm package. The first run requires GitHub access. If Git transport is unavailable, use the .tgz release URL below.
 
 ```sh
-npx --yes https://github.com/3ten/studio-canvas/releases/download/v1.2.0/studio-canvas-1.2.0.tgz init
+npx --yes https://github.com/3ten/studio-canvas/releases/download/v1.3.0/studio-canvas-1.3.0.tgz init
 ```
 
 Alternatively download the executable for your platform from Releases (macOS, Linux or Windows, x64 or arm64). On Unix set the executable bit with chmod +x. Run it with `serve`. Release binaries are not notarized.
@@ -25,7 +25,7 @@ Alternatively download the executable for your platform from Releases (macOS, Li
 From the target project run:
 
 ```sh
-npx --yes github:3ten/studio-canvas#v1.2.0 init
+npx --yes github:3ten/studio-canvas#v1.3.0 init
 ```
 
 This installs the verified executable and prints the stable MCP command. Copy the output into T3 Code and ask the agent to register it using the actual project and environment IDs. No config file is edited by the installer. To register manually use stdio with the printed executable and these arguments:
@@ -67,3 +67,11 @@ Every version starts as draft. Use the version card in the sidebar or canvas_set
 Click a frame to pin a comment. A pin carries the source version, normalized frame coordinates and, when available, the HTML element label. Screenshots only provide image coordinates. Use canvas_get_feedback to read open comments, then canvas_resolve_comment with the comment ID and current revision. Pass resolved=false to reopen. Refresh the browser after external changes.
 
 In an exported HTML board, use «Замечания» to copy new comments and send the JSON to the agent for canvas_import_feedback. It checks the board revision and rejects duplicate IDs. No live sync is assumed. Use canvas_move_frame with artifact, x, y and optional w and h to arrange screens without creating versions.
+
+## Compare and prototype
+
+Use the canvas review button to compare versions side by side or with a draggable wipe. Pan and zoom are synchronized. Mode, divider, zoom, position, device and theme are remembered per board in browser storage. Theme support depends on the frame CSS. Screenshots remain unchanged.
+
+Use canvas_compare with artifact, left and right version IDs to share only the requested pair. Specify other for a different right frame. canvas_implementation takes an existing screenshot path, artifact and base, adds an implemented version to an HTML frame and compares it with its latest approved version. Capture is external.
+
+Organize frames with canvas_create_section, link normalized hotspots with canvas_connect, remove them with canvas_disconnect and record code references with canvas_source. canvas_get_selection returns the last selection reported by the web app. canvas_batch applies up to 50 add, screenshot, update and move operations atomically.
