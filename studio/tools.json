@@ -31,7 +31,7 @@
   },
   {
     "name": "canvas_add_frame",
-    "description": "Save an html, svg or text screen. Supply current T3 thread id.",
+    "description": "Save an html, svg or text screen. In T3 provide thread ID if available.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -54,8 +54,7 @@
       "required": [
         "title",
         "kind",
-        "content",
-        "thread"
+        "content"
       ],
       "additionalProperties": false
     }
@@ -116,7 +115,7 @@
   },
   {
     "name": "canvas_screenshot",
-    "description": "Import a PNG/JPEG/WebP capture from a project-relative path. Supply current thread id.",
+    "description": "Import a PNG/JPEG/WebP capture from a project-relative path. In T3 provide thread ID if available.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -135,8 +134,7 @@
       },
       "required": [
         "title",
-        "path",
-        "thread"
+        "path"
       ],
       "additionalProperties": false
     }
@@ -157,7 +155,7 @@
   },
   {
     "name": "canvas_open",
-    "description": "Get a single-use local Studio link for this project. Start studio-canvas serve if needed. Keep link private.",
+    "description": "Start a loopback viewer and get a private one-use browser URL valid for five minutes. Keep the MCP session running.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -502,6 +500,24 @@
         "path"
       ],
       "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_view",
+    "description": "Show an interactive snapshot in MCP Apps. Returns a standalone HTML path for other clients.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://studio/board.html"
+      }
     }
   }
 ]

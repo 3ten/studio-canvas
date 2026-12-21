@@ -1,10 +1,23 @@
 {
   "name": "studio-canvas",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Local infinite canvas and MCP server for design agents",
   "license": "MIT",
   "repository": "github:3ten/studio-canvas",
-  "bin": {"studio-canvas": "cli.cjs"},
-  "files": ["cli.cjs", "checksums.json", "LICENSE"],
-  "engines": {"node": ">=18"}
+  "bin": {
+    "studio-canvas": "cli.cjs"
+  },
+  "files": [
+    "cli.cjs",
+    "checksums.json",
+    "LICENSE",
+    "setup.cjs",
+    "SKILL.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
+  }
 }

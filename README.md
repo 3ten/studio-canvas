@@ -4,37 +4,29 @@ Local infinite canvas for HTML prototypes, screenshots and feedback. Includes a 
 
 [Русская инструкция](studio/INSTALL.md) · [Downloads](https://github.com/3ten/studio-canvas/releases/latest)
 
-## Run with npx
+## Install in one command
 
-Use Node.js 18+ with npm. From any directory:
-
-```sh
-npx --yes github:3ten/studio-canvas#v1.3.0
-```
-
-Open http://127.0.0.1:8765 and register a local account. Stop with Ctrl+C. The launcher verifies the native executable against the SHA-256 digest pinned in the package and caches it in `~/.studio-canvas/bin/1.3.0`. It never needs a global npm package. The first run requires GitHub access. If Git transport is unavailable, use the .tgz release URL below.
+From your project directory with Node.js 18+, npm and Git:
 
 ```sh
-npx --yes https://github.com/3ten/studio-canvas/releases/download/v1.3.0/studio-canvas-1.3.0.tgz init
+npx --yes github:3ten/studio-canvas init
 ```
 
-Alternatively download the executable for your platform from Releases (macOS, Linux or Windows, x64 or arm64). On Unix set the executable bit with chmod +x. Run it with `serve`. Release binaries are not notarized.
+Restart your MCP client and ask it to open the project with canvas_open. The server starts on loopback on demand and exits with the MCP process. Use canvas_view for a snapshot in MCP Apps hosts, or canvas_render for a portable HTML file.
 
-## Connect an agent
+The installer finds user configuration files for Claude Code, Claude Desktop, Codex, Cursor, VS Code, Antigravity, Gemini CLI, Windsurf and OpenCode. It installs the verified native binary under ~/.studio-canvas/bin, saves backups in ~/.studio-canvas/backups and adds the studio_canvas stdio server. Backups can contain credentials. Keep them private.
 
-From the target project run:
+- Preview with `init --dry-run` or restrict to `init --clients=codex,cursor`.
+- Pin a directory with `init --root="/absolute/project/path"`. Otherwise the working directory and closest Git root identify the workspace. Claude Desktop defaults to the installation working directory, VS Code to the open folder. A home or filesystem root maps to an isolated inbox. This is path-based sharing on the same machine, not cloud sync.
+- Remove managed config entries with `uninstall`. Data and downloaded binaries are retained.
+- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.0.0/studio-canvas-2.0.0.tgz init`.
+- To use without Node, download a native executable from Releases and register it with the argument `mcp`. On Unix run chmod +x first.
 
-```sh
-npx --yes github:3ten/studio-canvas#v1.3.0 init
-```
+## Agents and CLI
 
-This installs the verified executable and prints the stable MCP command. Copy the output into T3 Code and ask the agent to register it using the actual project and environment IDs. No config file is edited by the installer. To register manually use stdio with the printed executable and these arguments:
+For T3 Code, ask the agent to register the binary with t3_mcp_server_update and projectId, passing mcp, environmentId, projectId, projectName and workspaceRoot. T3 registration uses its own tools. The first T3 launch links that project folder for other clients. Existing independent spaces are not merged. SKILL.md provides optional agent instructions.
 
-```text
-mcp ENVIRONMENT_ID PROJECT_ID PROJECT_NAME ABSOLUTE_PROJECT_ROOT
-```
-
-Use a separate configuration per project. MCP does not require the web server. Start the server with the same data directory before using canvas_open to get a private browser sign-in link. Password accounts and T3 workspaces are separate.
+Use `npx --yes github:3ten/studio-canvas call read` to list canvases. Use call TOOL JSON or call TOOL - to read arguments from stdin. Run serve for password-based accounts on http://127.0.0.1:8765 or before requesting a CLI ticket. Browser accounts are separate from agent projects. The live web canvas checks for agent updates while idle. Standalone HTML previews do not write back.
 
 - canvas_read, canvas_create — list boards and annotations or create a board.
 - canvas_add_frame, canvas_update_frame, canvas_restore — manage versioned HTML, SVG and text.

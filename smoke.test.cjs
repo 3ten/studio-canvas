@@ -1,0 +1,44 @@
+const {spawn,execFileSync}=require('node:child_process');
+const fs=require('node:fs');
+const {join,resolve}=require('node:path');
+const assert=require('node:assert/strict');
+const {createInterface}=require('node:readline');
+const home=fs.mkdtempSync(join(require('node:os').tmpdir(),'studio-test-'));
+const env={...process.env,HOME:home,USERPROFILE:home,XDG_CONFIG_HOME:join(home,'.config'),CODEX_HOME:join(home,'.codex'),STUDIO_DATA:join(home,'data')};
+const clients='claude,desktop,codex,cursor,vscode,antigravity,gemini,windsurf,opencode';
+const command=resolve(process.argv[2]);
+const target=join(home,'.studio-canvas','bin',require('./package.json').version,'studio-canvas');
+fs.mkdirSync(require('node:path').dirname(target),{recursive:true});fs.copyFileSync(command,target);
+const cli=resolve('cli.cjs');
+const init=action=>execFileSync(process.execPath,[cli,action,'--clients='+clients],{env,encoding:'utf8'});
+assert.equal(init('init').match(/: updated/g).length,9);
+assert.equal(init('init').match(/: unchanged/g).length,9);
+const root=join(home,'project');fs.mkdirSync(root);
+const child=spawn(target,['mcp'],{env,cwd:root});
+const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+let seq=0;
+async function request(method,params){
+ child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:++seq,method,params})+'\n');
+ return JSON.parse((await lines.next()).value).result;
+}
+(async()=>{
+ const call=(name,args={})=>request('tools/call',{name:'canvas_'+name,arguments:args});
+ const list=await request('tools/list',{});assert.equal(list.tools.length,22);
+ await call('add_frame',{title:'Shared',kind:'html',content:'<h1>demo</h1>'});
+ const href=JSON.parse((await call('open')).content[0].text).url;
+ const origin=new URL(href).origin;
+ const ticket=href.split('ticket=')[1];
+ const res=await fetch(origin+'/api/ticket',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({ticket})});
+ const session=(await res.json()).session;
+ const headers={'X-Studio-Session':session};
+ const state=async()=>await (await fetch(origin+'/api/state',{headers})).json();
+ const before=await state();
+ assert.equal(before.projects[0].artifacts[0].title,'Shared');
+ execFileSync(target,['call','create','{"title":"Another board"}'],{env,cwd:root});
+ const after=await state();
+ assert.ok(after.revision>before.revision);assert.equal(after.projects.length,2);
+ assert.ok((await request('resources/read',{uri:'ui://studio/board.html'})).contents[0].text.includes('ui/initialize'));
+ assert.ok((await call('view'))._meta.studioHTML.includes('Shared'));
+ assert.equal(init('uninstall').match(/: updated/g).length,9);
+ console.log('9 config adapters, idempotency, uninstall, MCP, CLI, browser login, change revision and Apps resource OK');
+})().catch(err=>{console.error(err);process.exitCode=1}).finally(()=>child.stdin.end());

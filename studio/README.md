@@ -1,6 +1,6 @@
 # Мастерская
 
-Запустите `npx --yes github:3ten/studio-canvas#v1.3.0` (Node.js 18+). См. [инструкцию](INSTALL.md).
+Запустите `npx --yes github:3ten/studio-canvas#v2.0.0` (Node.js 18+). См. [инструкцию](INSTALL.md).
 Откройте http://127.0.0.1:8765 и зарегистрируйтесь. Пароль от 8 символов.
 Создайте проект и сохраните первый HTML, SVG или текстовый файл.
 Для остановки нажмите Ctrl+C. Сборка и установка пакетов не требуются.
@@ -10,7 +10,7 @@
 Для локального сервера с интерфейсом OpenAI Chat Completions укажите имя уже установленной модели.
 
 ```sh
-STUDIO_MODEL=qwen2.5-coder:7b npx --yes github:3ten/studio-canvas#v1.3.0
+STUDIO_MODEL=qwen2.5-coder:7b npx --yes github:3ten/studio-canvas#v2.0.0
 ```
 
 По умолчанию запрос идёт на http://127.0.0.1:11434/v1/chat/completions.

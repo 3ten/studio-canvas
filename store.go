@@ -18,7 +18,7 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed studio/static/* studio/schema.sql studio/inline.html studio/tools.json
+//go:embed studio/static/* studio/app-resource.html studio/schema.sql studio/inline.html studio/tools.json
 var assets embed.FS
 
 type M = map[string]any

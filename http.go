@@ -102,8 +102,16 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 		user := s.one("SELECT id,name FROM users JOIN sessions ON uid=id WHERE token=? AND expires>?", key, now)
 		uid, _ := user["id"].(int64)
 		send := func(v any) { json.NewEncoder(w).Encode(v) }
-		if r.Method == "GET" && path == "/api/state" {
-			send(M{"user": user["name"], "projects": s.boards(uid, true), "ai": os.Getenv("STUDIO_MODEL") != ""})
+		if r.Method == "GET" && (path == "/api/state" || path == "/api/changes") {
+			revision := s.one("SELECT coalesce(max(revision),0) AS rev FROM changes WHERE uid=?", uid)["rev"]
+			if path == "/api/changes" {
+				if uid == 0 {
+					fail(401, "Войдите в аккаунт")
+				}
+				send(M{"revision": revision})
+				return
+			}
+			send(M{"revision": revision, "user": user["name"], "projects": s.boards(uid, true), "ai": os.Getenv("STUDIO_MODEL") != ""})
 			return
 		}
 		if r.Method != "POST" || r.Header.Get("Origin") != "http://"+r.Host || strings.Split(r.Header.Get("Content-Type"), ";")[0] != "application/json" {

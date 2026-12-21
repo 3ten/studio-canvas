@@ -35,16 +35,12 @@ async function install() {
 async function main() {
   const args = process.argv.slice(2);
   if (args[0] === '--help') {
-    console.log('studio-canvas [init | serve | mcp ENVIRONMENT PROJECT NAME ROOT | --version]');
+    console.log('studio-canvas [init [--dry-run] [--clients=claude,codex] [--root=PATH] | uninstall | serve | mcp [--root PATH] | call TOOL [JSON|-] | --version]');
     return;
   }
-  await install();
-  if (args[0] === 'init') {
-    console.log('Studio Canvas ' + version + ' installed: ' + binary);
-    console.log('Start: ' + JSON.stringify(binary) + ' serve');
-    console.log('T3 Code: register studio_canvas with t3_mcp_server_update for the current projectId. Replace placeholders with actual T3 project values:');
-    console.log(JSON.stringify({command:binary,args:['mcp','ENVIRONMENT_ID','PROJECT_ID','PROJECT_NAME',resolve('.')]}));
-    return;
+  if (args[0] !== 'uninstall' && !args.includes('--dry-run')) await install();
+  if (['init','uninstall'].includes(args[0])) {
+    return require('./setup.cjs').setup(binary,args);
   }
   const child = spawn(binary,args,{stdio:'inherit'});
   for (const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>child.kill(signal));

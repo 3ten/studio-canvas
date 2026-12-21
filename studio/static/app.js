@@ -375,6 +375,7 @@
     return {
       user: typeof data.user === 'string' ? data.user : null,
       projects: Array.isArray(data.projects) ? data.projects : [],
+      revision: data.revision,
       ai: Boolean(data.ai)
     };
   }
@@ -1798,6 +1799,33 @@ ${String(svgMarkup ?? '')}
       e.returnValue = '';
     }
   });
+
+  // Only refresh idle canvas views. Never replace a draft in the editor.
+  let checking = false, activity = 0;
+  for (const type of ['pointerdown','pointermove','keydown','wheel']) {
+    window.addEventListener(type, () => { activity = Date.now(); }, {passive:true});
+  }
+  function idleCanvas(){
+    return !document.hidden && canvasMode && appState.server.user && !appState.dirty &&
+      !appState.busy && !unsavedMarks && !appState.draftMode && Date.now()-activity>1200 &&
+      !document.querySelector('dialog[open],.sc-comment-editor:not([hidden]),.modal-overlay:not([hidden]),.sc-is-dragging,.sc-is-resizing');
+  }
+  setInterval(async()=>{
+    if(checking || !idleCanvas())return;
+    checking=true;
+    const previous=appState.server;
+    try {
+      const res=await fetch('/api/changes',{headers:sessionHeaders()});
+      if(!res.ok || (await res.json()).revision===previous.revision)return;
+      const data=await apiGetState();
+      if(previous!==appState.server || !idleCanvas() || data.user!==previous.user)return;
+      appState.server=data;
+      const frame=getActiveArtifact();
+      if(frame)loadArtifactIntoEditor(frame);
+      render();
+    } catch { /* Offline sessions retry when the viewer reconnects. */ }
+    finally {checking=false}
+  },2000);
 
   /* ==================== Init ==================== */
 

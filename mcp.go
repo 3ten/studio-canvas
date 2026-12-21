@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/jmoiron/sqlx"
 
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -40,11 +41,16 @@ func (s store) call(cfg []string, name string, m M) any {
 	space := s.one("SELECT uid FROM spaces WHERE environment=? AND external=?", envID, project)
 	var uid int64
 	if space == nil {
-		uid = s.insert("INSERT INTO users(name) VALUES(?)", "T3 · "+title+" · "+token()[:12])
+		uid = s.insert("INSERT INTO users(name) VALUES(?)", "Studio · "+title+" · "+token()[:12])
 		s.exec("INSERT INTO spaces VALUES(?,?,?)", envID, project, uid)
 		s.exec("INSERT INTO projects(owner,name) VALUES(?,?)", uid, title)
 	} else {
 		uid = id(space, "uid")
+	}
+	switch name {
+	case "canvas_open", "canvas_read", "canvas_render", "canvas_compare", "canvas_get_selection", "canvas_get_feedback":
+	default:
+		s.exec("INSERT INTO changes(uid,revision) VALUES(?,1) ON CONFLICT(uid) DO UPDATE SET revision=revision+1", uid)
 	}
 	switch name {
 	case "canvas_open":
@@ -132,13 +138,15 @@ func (s store) call(cfg []string, name string, m M) any {
 			}
 		}
 	case "canvas_add_frame", "canvas_screenshot":
-		thread := field(m, "thread", 512)
+		thread, _ := m["thread"].(string)
 		if name == "canvas_screenshot" {
 			data["kind"] = "html"
 			data["content"] = capture(root, m)
 		}
 		result := s.save(uid, data, "")
-		s.exec("INSERT INTO origins VALUES(?,?)", result["id"], "t3-thread://v2/"+url.PathEscape(envID)+"/"+url.PathEscape(thread))
+		if len(cfg) == 4 && thread != "" {
+			s.exec("INSERT INTO origins VALUES(?,?)", result["id"], "t3-thread://v2/"+url.PathEscape(envID)+"/"+url.PathEscape(thread))
+		}
 		return result
 	case "canvas_update_frame", "canvas_restore":
 		aid := id(m, "artifact")
@@ -172,14 +180,34 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 	params, _ := msg["params"].(M)
 	switch msg["method"] {
 	case "initialize":
-		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "For visual design use canvas_read first, save frames, then canvas_render and T3 html_preview/html_render. Never include secrets."}
+		out["result"] = M{"protocolVersion": params["protocolVersion"], "capabilities": M{"tools": M{}, "resources": M{}}, "serverInfo": M{"name": "studio", "version": version}, "instructions": "Use canvas_read first. Save frames and show canvas_view in MCP Apps, canvas_render for HTML, or canvas_open for a private interactive browser link. In T3 use canvas_render then html_preview/html_render. Never include secrets."}
 	case "ping":
 		out["result"] = M{}
+	case "resources/list":
+		out["result"] = M{"resources": []M{{"uri": "ui://studio/board.html", "name": "Studio Canvas", "mimeType": "text/html;profile=mcp-app"}}}
+	case "resources/templates/list":
+		out["result"] = M{"resourceTemplates": []M{}}
+	case "resources/read":
+		if params["uri"] != "ui://studio/board.html" {
+			out["error"] = M{"code": -32002, "message": "Unknown resource"}
+			return
+		}
+		out["result"] = M{"contents": []M{{"uri": params["uri"], "mimeType": "text/html;profile=mcp-app", "text": asset("app-resource.html")}}}
 	case "tools/list":
 		out["result"] = M{"tools": json.RawMessage(asset("tools.json"))}
 	case "tools/call":
 		args, _ := params["arguments"].(M)
-		result := transaction(db, func(tx store) any { return tx.call(cfg, field(params, "name", 64), args) })
+		name := field(params, "name", 64)
+		inline := name == "canvas_view"
+		if inline {
+			name = "canvas_render"
+		}
+		result := transaction(db, func(tx store) any { return tx.call(cfg, name, args) })
+		if inline {
+			path := result.(M)["path"].(string)
+			out["result"] = M{"_meta": M{"studioHTML": string(must(os.ReadFile(path)))}, "content": []M{{"type": "text", "text": encode(result)}}}
+			return
+		}
 		out["result"] = M{"content": []M{{"type": "text", "text": encode(result)}}}
 	default:
 		out["error"] = M{"code": -32601, "message": "Method not found"}
@@ -187,6 +215,12 @@ func reply(db *sqlx.DB, cfg []string, msg M) (out M) {
 	return
 }
 func runMCP(db *sqlx.DB, cfg []string) {
+	var srv *http.Server
+	defer func() {
+		if srv != nil {
+			srv.Close()
+		}
+	}()
 	scanner := bufio.NewScanner(os.Stdin)
 	scanner.Buffer(nil, 32<<20)
 	for scanner.Scan() {
@@ -196,6 +230,17 @@ func runMCP(db *sqlx.DB, cfg []string) {
 			continue
 		}
 		if _, ok := msg["id"]; ok {
+			params, _ := msg["params"].(M)
+			if msg["method"] == "tools/call" && params["name"] == "canvas_open" && srv == nil {
+				var port string
+				var err error
+				srv, port, err = browserServer(db)
+				if err != nil {
+					fmt.Println(encode(M{"jsonrpc": "2.0", "id": msg["id"], "error": M{"code": -32603, "message": "Loopback server unavailable"}}))
+					continue
+				}
+				check(os.Setenv("PORT", port))
+			}
 			fmt.Println(encode(reply(db, cfg, msg)))
 		}
 	}
