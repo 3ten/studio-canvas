@@ -192,13 +192,9 @@ func api(db *sqlx.DB, port string) http.HandlerFunc {
 			case "/api/save", "/api/generate":
 				return tx.save(uid, m, prompt)
 			case "/api/layout":
-				aid := tx.frame(uid, m)
-				x, y, width, height := number(m, "x"), number(m, "y"), number(m, "w"), number(m, "h")
-				if width < 1 || height < 1 || width > 32768 || height > 32768 || x < -1e9 || x > 1e9 || y < -1e9 || y > 1e9 {
-					fail(400, "Неверные размеры")
-				}
-				tx.exec("INSERT OR REPLACE INTO frames VALUES(?,?,?,?,?)", aid, x, y, width, height)
-				return M{}
+				return tx.move(uid, m)
+			case "/api/status":
+				return tx.status(uid, m)
 			case "/api/marks":
 				pid, rev := id(m, "project"), id(m, "revision")
 				tx.owner(uid, pid)

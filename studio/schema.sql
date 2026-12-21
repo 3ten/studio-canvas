@@ -21,3 +21,6 @@ CREATE TABLE IF NOT EXISTS spaces(
 CREATE TABLE IF NOT EXISTS tickets(
   digest TEXT PRIMARY KEY, uid INTEGER REFERENCES users, expires INTEGER);
 CREATE INDEX IF NOT EXISTS history ON versions(artifact,id);
+CREATE TABLE IF NOT EXISTS reviews(
+ version INTEGER PRIMARY KEY REFERENCES versions, status TEXT NOT NULL
+ CHECK(status IN ('draft','review','approved','implemented')));

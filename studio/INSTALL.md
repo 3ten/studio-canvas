@@ -1,4 +1,4 @@
-# Мастерская 1.1.0
+# Мастерская 1.2.0
 
 Нужны Node.js 18+ и npm. Устанавливать Python, Go и глобальные пакеты не требуется.
 
@@ -7,12 +7,12 @@
 Выполните в терминале:
 
 ```sh
-npx --yes github:3ten/studio-canvas#v1.1.0
+npx --yes github:3ten/studio-canvas#v1.2.0
 ```
 
 Откройте http://127.0.0.1:8765 и зарегистрируйтесь. Для остановки нажмите Ctrl+C.
-Если Git недоступен, вместо github:3ten/studio-canvas#v1.1.0 используйте адрес пакета
-https://github.com/3ten/studio-canvas/releases/download/v1.1.0/studio-canvas-1.1.0.tgz
+Если Git недоступен, вместо github:3ten/studio-canvas#v1.2.0 используйте адрес пакета
+https://github.com/3ten/studio-canvas/releases/download/v1.2.0/studio-canvas-1.2.0.tgz
 
 Для работы без Node.js скачайте бинарник из GitHub Releases. macOS обозначена darwin, Intel и AMD — amd64. На macOS и Linux выдайте файлу право на исполнение через chmod +x. Запустите с аргументом serve.
 
@@ -21,7 +21,7 @@ https://github.com/3ten/studio-canvas/releases/download/v1.1.0/studio-canvas-1.1
 В папке проекта выполните:
 
 ```sh
-npx --yes github:3ten/studio-canvas#v1.1.0 init
+npx --yes github:3ten/studio-canvas#v1.2.0 init
 ```
 
 Скопируйте вывод в чат T3 и попросите агента подключить studio_canvas через t3_mcp_server_update для текущего проекта, подставив реальные идентификаторы из t3_environment_read и t3_project_list. Установщик не меняет настройки чужих проектов. Для каждого проекта нужна отдельная запись.

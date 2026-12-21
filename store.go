@@ -107,7 +107,7 @@ func id(m M, k string) int64 {
 }
 func (s store) boards(uid int64, content bool) []M {
 	boards := s.rows("SELECT id,name FROM projects WHERE owner=? ORDER BY id", uid)
-	cols := "id,prompt,created"
+	cols := "id,prompt,created,coalesce((SELECT status FROM reviews WHERE version=versions.id),'draft') AS status"
 	if content {
 		cols += ",content"
 	}

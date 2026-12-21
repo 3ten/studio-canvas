@@ -79,7 +79,25 @@ func TestStudio(t *testing.T) {
 	if tool("screenshot", M{"thread": "t", "title": "B", "path": "../outside"})["isError"] != true {
 		t.Fatal("path escape")
 	}
+	run("set_status", M{"artifact": frame["id"], "version": float64(3), "status": "approved"})
+	run("move_frame", M{"artifact": frame["id"], "x": -20.5, "y": 50.0, "w": 380.0, "h": 760.0})
+	run("import_feedback", M{"revision": float64(0), "comments": []any{M{"id": "c1", "text": "Move it", "artifact": frame["id"], "version": float64(3), "x": 2.0, "y": 3.0}}})
+	if len(run("get_feedback", M{})["comments"].([]any)) != 1 {
+		t.Fatal("missing feedback")
+	}
+	if tool("resolve_comment", M{"comment": "c1", "revision": float64(0)})["isError"] != true {
+		t.Fatal("stale revision accepted")
+	}
+	run("resolve_comment", M{"comment": "c1", "revision": float64(1)})
+	if len(run("get_feedback", M{})["comments"].([]any)) != 0 {
+		t.Fatal("comment not resolved")
+	}
 	run("update_frame", M{"artifact": frame["id"], "base": float64(3), "content": "changed"})
+	item := run("read", M{"canvas": float64(2)})["artifacts"].([]any)[0].(M)
+	history := item["versions"].([]any)
+	if history[0].(M)["status"] != "approved" || history[1].(M)["status"] != "draft" || item["layout"].(M)["x"] != -20.5 {
+		t.Fatal("review or layout mismatch")
+	}
 	run("restore", M{"artifact": frame["id"], "base": float64(4), "version": float64(3)})
 	file := run("render", M{})["path"].(string)
 	defer os.RemoveAll(filepath.Dir(file))

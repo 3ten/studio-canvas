@@ -21,9 +21,9 @@ func exportBoard(p M, scope string) string {
 			continue
 		}
 		v := vs[len(vs)-1]
-		frames = append(frames, M{"id": a["id"], "kind": a["kind"], "layout": a["layout"], "title": a["title"], "versions": []M{{"id": v["id"], "content": v["content"]}}})
+		frames = append(frames, M{"id": a["id"], "kind": a["kind"], "layout": a["layout"], "title": a["title"], "versions": []M{{"id": v["id"], "content": v["content"], "status": v["status"]}}})
 	}
-	payload := M{"id": p["id"], "name": p["name"], "marks": p["marks"], "viewScope": hash(scope), "artifacts": frames}
+	payload := M{"id": p["id"], "name": p["name"], "marks": p["marks"], "revision": p["revision"], "viewScope": hash(scope), "artifacts": frames}
 	page := strings.NewReplacer("@@CANVAS@@", asset("static/canvas.js"), "@@PROJECT@@", encode(payload)).Replace(asset("inline.html"))
 	path := filepath.Join(must(os.MkdirTemp("", "studio-")), "canvas.html")
 	check(os.WriteFile(path, []byte(page), 0600))
@@ -59,6 +59,14 @@ func (s store) call(cfg []string, name string, m M) any {
 	s.owner(uid, pid)
 	data := M{"project": pid, "title": m["title"], "kind": m["kind"], "content": m["content"]}
 	switch name {
+	case "canvas_get_feedback", "canvas_resolve_comment", "canvas_import_feedback":
+		return s.feedback(pid, name, m)
+	case "canvas_move_frame", "canvas_set_status":
+		m["project"] = pid
+		if name == "canvas_move_frame" {
+			return s.move(uid, m)
+		}
+		return s.status(uid, m)
 	case "canvas_read", "canvas_render":
 		for _, b := range s.boards(uid, true) {
 			if b["id"] == pid {

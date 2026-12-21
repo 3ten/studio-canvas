@@ -164,5 +164,143 @@
       "required": [],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "canvas_get_feedback",
+    "description": "Read unresolved comments for a canvas, optionally filtered by frame. Returns revision for resolving.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "include_resolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_resolve_comment",
+    "description": "Resolve a comment by id, or pass resolved=false to reopen. Supply current feedback revision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "resolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "comment",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_set_status",
+    "description": "Set status for an exact version. Only mark approved when the user explicitly approves.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "review",
+            "approved",
+            "implemented"
+          ]
+        }
+      },
+      "required": [
+        "artifact",
+        "version",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_move_frame",
+    "description": "Move a frame in canvas coordinates. Optional width and height in px.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "artifact": {
+          "type": "integer"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "artifact",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "canvas_import_feedback",
+    "description": "Append new comments exported from a standalone canvas. Never overwrite newer comments.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "revision",
+        "comments"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

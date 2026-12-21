@@ -1005,7 +1005,26 @@ ${String(svgMarkup ?? '')}
       actions.appendChild(restoreBtn);
     }
 
-    card.appendChild(actions);
+    const status = document.createElement('select');
+    status.className = 'btn btn-secondary btn-xs';
+    status.setAttribute('aria-label', 'Статус версии ' + verNum);
+    for (const [value, title] of Object.entries({draft:'Черновик',review:'На проверке',approved:'Согласовано',implemented:'Реализовано'})) {
+      status.add(new Option(title, value));
+    }
+    status.value = ver.status || 'draft';
+    const project = getActiveProject().id;
+    status.onchange = async () => {
+      status.disabled = true;
+      try {
+        await apiPost('/api/status', {project,artifact:artifact.id,version:verId,status:status.value});
+        ver.status = status.value;
+        renderTimeline();
+      } catch (error) {
+        status.value = ver.status || 'draft';
+        showToast(error.message,'error');
+      } finally {status.disabled = false;}
+    };
+    card.append(status, actions);
     return card;
   }
 

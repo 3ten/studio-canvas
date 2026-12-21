@@ -2305,6 +2305,10 @@
 
     function applyFrameGeometry(rec, layout) {
       rec.layout = cloneLayout(layout);
+      commentsLayer.querySelectorAll(".sc-comment-pin").forEach(function(pin) {
+        var m = getMarkById(pin.dataset.markId);
+        if (m && String(m.artifact) === rec.id) positionPin(m, pin);
+      });
       rec.el.style.transform = "translate3d(" + rec.layout.x + "px, " + rec.layout.y + "px, 0)";
       rec.el.style.width = rec.layout.w + "px";
       rec.el.style.height = rec.layout.h + "px";
@@ -2321,6 +2325,8 @@
       var kindText = formatKind(rec.kind);
       if (kindText) parts.push(kindText);
       var verText = formatVersionCount(rec.versions);
+      var status = rec.versions?.at(-1)?.status;
+      if (status) verText = ({draft:"Черновик",review:"На проверке",approved:"Согласовано",implemented:"Реализовано"})[status] || verText;
       if (verText) parts.push(verText);
       parts.push(rec.layout.w + " на " + rec.layout.h);
       if (selectedIds.has(rec.id)) parts.push("выбран");
@@ -3046,6 +3052,44 @@
       }
     }
 
+    // The preview has an opaque origin. Request only a short label for the clicked element.
+    function inspectElement(note, rec) {
+      var iframe = rec.bodyEl.querySelector("iframe");
+      if (!iframe || !iframe.contentWindow) return;
+      var channel = new MessageChannel();
+      var close = () => channel.port1.close();
+      setTimeout(close, 1500);
+      channel.port1.onmessage = function(event) {
+        close();
+        if (typeof event.data !== "string" || editingComment?.id !== note.id) return;
+        note.element = event.data.slice(0,160);
+        ceTitleText.textContent = note.element.slice(0,38) || "Комментарий";
+      };
+      iframe.contentWindow.postMessage({inspect:true,u:note.u,v:note.v},"*",[channel.port2]);
+    }
+
+    function attachComment(mark, rec) {
+      if (!rec || mark.type !== "comment") return;
+      var box = rec.layout;
+      mark.artifact = rec.rawId;
+      mark.frameTitle = rec.title;
+      mark.version = rec.versions[rec.versions.length - 1].id;
+      mark.u = (mark.x - box.x) / box.w;
+      mark.v = (mark.y - box.y) / box.h;
+      mark.offsetX = round1(mark.x - box.x);
+      mark.offsetY = round1(mark.y - box.y);
+    }
+
+    function positionPin(mark, pin) {
+      var rec = frames.get(String(mark.artifact));
+      if (rec && Number.isFinite(mark.u) && Number.isFinite(mark.v)) {
+        mark.x = round1(rec.layout.x + rec.layout.w * mark.u);
+        mark.y = round1(rec.layout.y + rec.layout.h * mark.v);
+      }
+      pin.style.left = mark.x + "px";
+      pin.style.top = mark.y + "px";
+    }
+
     function renderComments() {
       commentsLayer.innerHTML = "";
       var pinScale = clamp(1 / view.zoom, 0.85, 3.2);
@@ -3058,8 +3102,8 @@
         pin.className = "sc-comment-pin";
         if (m.id === selectedMarkId) pin.classList.add("sc-is-selected");
         pin.dataset.markId = m.id;
-        pin.style.left = round1(m.x) + "px";
-        pin.style.top = round1(m.y) + "px";
+        positionPin(m, pin);
+        if (m.resolved) pin.style.opacity = "0.55";
         pin.style.setProperty("--sc-pin-color", typeof m.color === "string" ? m.color : MARK_COLORS[0].value);
         pin.style.transform = "translate(0, -100%) scale(" + pinScale.toFixed(4) + ")";
         pin.tabIndex = 0;
@@ -3072,7 +3116,7 @@
 
         var dot = document.createElement("span");
         dot.className = "sc-comment-dot";
-        dot.textContent = String(num);
+        dot.textContent = m.resolved ? "✓" : String(num);
         pin.appendChild(dot);
 
         var chip = document.createElement("span");
@@ -3261,6 +3305,7 @@
       if (text !== info.origText) {
         var next = cloneMarks(markState.marks);
         next[idx].text = text;
+        next[idx].resolved = false;
         commitMarks(next);
         announce("Комментарий сохранён");
         return;
@@ -3349,6 +3394,17 @@
         node.style.pointerEvents = "none";
         node.style.userSelect = "none";
         if (node.tagName === "IFRAME") {
+          node.srcdoc += "<script>(" + function(){
+            window.addEventListener("message", function(e){
+              if (e.source!==parent || !e.data?.inspect || !e.ports[0]) return;
+              const el=document.elementFromPoint(innerWidth*e.data.u,innerHeight*e.data.v);
+              if (!el) return;
+              const target=el.closest("button,a,input,select,textarea,[role]") || el;
+              const label=target.getAttribute("aria-label") || target.getAttribute("alt") ||
+                (target.matches("button,a,label,h1,h2,h3") ? target.textContent : "");
+              e.ports[0].postMessage((target.localName+(target.id?"#"+target.id:"")+" "+label.trim()).slice(0,160));
+            });
+          }.toString()+")()<\/script>";
           node.setAttribute("tabindex", "-1");
           node.setAttribute("aria-hidden", "true");
           node.style.width = "100%";
@@ -3588,6 +3644,8 @@
       }
 
       var verText = formatVersionCount(rec.versions);
+      var status = rec.versions?.at(-1)?.status;
+      if (status) verText = ({draft:"Черновик",review:"На проверке",approved:"Согласовано",implemented:"Реализовано"})[status] || verText;
       if (verText) {
         rec.metaEl.textContent = verText;
         rec.metaEl.hidden = false;
@@ -3831,6 +3889,7 @@
         interaction = {
           mode: "pan",
           commentTap: commentTap,
+          targetFrame: e.target.closest(".sc-frame")?.dataset.artifactId,
           pinId: pin && pin.dataset.markId,
           threshold: isTouch ? 9 : DRAG_THRESHOLD,
           pointerId: e.pointerId,
@@ -4226,6 +4285,10 @@
         if (dmIdx === -1) return;
         var movedCopy = deepClone(interaction.origMark);
         translateMarkObj(movedCopy, rawDx / view.zoom, rawDy / view.zoom);
+        if (movedCopy.type === "comment") {
+          delete movedCopy.element;
+          attachComment(movedCopy, frames.get(String(movedCopy.artifact)));
+        }
         markState.marks[dmIdx] = movedCopy;
         renderAllMarks();
         return;
@@ -4393,6 +4456,7 @@
           activeTool === "pan" && !spacePressed &&
           Math.hypot(e.clientX - interaction.startX, e.clientY - interaction.startY) <= interaction.threshold) {
         var pinId = interaction.pinId;
+        var targetFrame = frames.get(interaction.targetFrame);
         var point = screenToWorld(interaction.startX, interaction.startY);
         finishInteraction(false);
         if (pinId) {
@@ -4404,6 +4468,9 @@
             text: "", color: markColor, createdAt: new Date().toISOString()
           });
           setSelectedSet([], null);
+          var note = markState.marks[markState.marks.length-1];
+          attachComment(note, targetFrame);
+          if (targetFrame) inspectElement(note, targetFrame);
           openCommentEditor(id, true);
         }
         return;
@@ -4526,7 +4593,10 @@
           var mIdx = findMarkIndex(selectedMarkId);
           if (mIdx !== -1) {
             pushUndoSnapshot(markState.marks);
-            translateMarkObj(markState.marks[mIdx], dxK / Math.max(0.25, view.zoom), dyK / Math.max(0.25, view.zoom));
+            var moved = markState.marks[mIdx];
+            translateMarkObj(moved, dxK / Math.max(0.25, view.zoom), dyK / Math.max(0.25, view.zoom));
+            delete moved.element;
+            attachComment(moved, frames.get(String(moved.artifact)));
             renderAllMarks();
             updateHistoryUI();
             emitSaveMarks();
