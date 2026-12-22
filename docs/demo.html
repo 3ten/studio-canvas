@@ -470,11 +470,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     "  gap: 4px;",
     "  padding: 4px 6px;",
     "  border-radius: 10px;",
-    "  background: rgba(252, 249, 244, 0.94);",
+    "  background: #fcf9f4;",
     "  border: 1px solid var(--border, #dfd6c7);",
     "  box-shadow: 0 8px 22px rgba(31, 29, 26, 0.10), 0 1px 4px rgba(31, 29, 26, 0.05);",
-    "  backdrop-filter: blur(12px);",
-    "  -webkit-backdrop-filter: blur(12px);",
     "  max-width: calc(100% - 24px);",
     "  overflow-x: auto;",
     "  scrollbar-width: none;",
@@ -913,11 +911,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     "  max-width: min(340px, calc(100% - 28px));",
     "  padding: 6px 12px;",
     "  border-radius: 999px;",
-    "  background: rgba(252, 249, 244, 0.88);",
+    "  background: #fcf9f4;",
     "  border: 1px solid var(--border, #dfd6c7);",
     "  box-shadow: var(--shadow-sm, 0 1px 2px rgba(31, 29, 26, 0.05));",
-    "  backdrop-filter: blur(12px);",
-    "  -webkit-backdrop-filter: blur(12px);",
     "  pointer-events: none;",
     "}",
     ".sc-hud-project-name {",
@@ -955,11 +951,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     "  gap: 2px;",
     "  padding: 4px;",
     "  border-radius: 12px;",
-    "  background: rgba(252, 249, 244, 0.94);",
+    "  background: #fcf9f4;",
     "  border: 1px solid var(--border, #dfd6c7);",
     "  box-shadow: 0 10px 28px rgba(31, 29, 26, 0.10), 0 2px 6px rgba(31, 29, 26, 0.05);",
-    "  backdrop-filter: blur(14px);",
-    "  -webkit-backdrop-filter: blur(14px);",
     "  max-width: calc(100% - 20px);",
     "  overflow-x: auto;",
     "  scrollbar-width: none;",
@@ -2234,18 +2228,27 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       grid.style.backgroundSize=majorScreen+"px "+majorScreen+"px, "+screenStep+"px "+screenStep+"px";
     }
 
-    var panFrame=null,gridStep=140;
+    var panFrame=null,gridStep=140,panDirty=false;
     function paintPosition(){
       panFrame=null;
       world.style.transform="translate3d("+view.x+"px,"+view.y+"px,0) scale("+view.zoom+")";
       grid.style.transform="translate3d("+(view.x%gridStep)+"px,"+(view.y%gridStep)+"px,0)";
-      persistCurrentView();
+      if (!panDirty) persistCurrentView();
     }
     function schedulePan(){
+      if (!panDirty) {
+        clearTimeout(viewTimer);
+        panDirty = true;
+      }
       if(panFrame===null)panFrame=requestAnimationFrame(paintPosition);
     }
     function flushPan(){
       if(panFrame!==null){cancelAnimationFrame(panFrame);paintPosition()}
+      // Save once on release, project switch or pagehide, even if the last frame already ran.
+      if (panDirty) {
+        panDirty = false;
+        persistCurrentView();
+      }
     }
 
     function updateFrameTinyStates() {
@@ -4596,6 +4599,17 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       }
 
       if (e.pointerId !== interaction.pointerId && !hadPointer) return;
+
+      if (interaction.mode === "pan" && interaction.moved && e.type === "pointerup" &&
+          e.pointerId === interaction.pointerId) {
+        const x = interaction.originX + (e.clientX - interaction.startX);
+        const y = interaction.originY + (e.clientY - interaction.startY);
+        if (x !== view.x || y !== view.y) {
+          view.x = x;
+          view.y = y;
+          schedulePan();
+        }
+      }
 
       if (interaction.removeOnTap && e.type === "pointerup" && activeTool === "arrow" &&
           Math.hypot(e.clientX - interaction.startX, e.clientY - interaction.startY) <= DRAG_THRESHOLD) {
