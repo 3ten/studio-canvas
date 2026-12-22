@@ -1532,6 +1532,36 @@
     }
   }
 
+  // Accumulate wheel input in log space so equal steps feel the same at any scale.
+  function wheelAnimator(read, paint, min, max) {
+    let frame = null, target, previous, remaining;
+    function cancel() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    }
+    function tick(time) {
+      const dt = Math.max(0, time - previous);
+      previous = Math.max(previous, time);
+      const current = read();
+      const done = dt >= remaining || Math.abs(Math.log(target / current)) < .0001;
+      const progress = done ? 1 : 1 - Math.pow(1 - dt / remaining, 3);
+      remaining -= dt;
+      frame = done ? null : requestAnimationFrame(tick);
+      paint(done ? target : current * Math.pow(target / current, progress));
+    }
+    function push(delta, fine) {
+      const current = read();
+      if (frame === null || (target - current) * delta < 0) target = current;
+      target = clamp(target * Math.exp(delta), min, max);
+      remaining = prefersReducedMotion() ? 0 : fine ? 48 : 112;
+      if (frame === null) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    return {push, cancel, get active(){return frame !== null}};
+  }
+
   window.StudioCanvas = function StudioCanvas(root, options) {
     if (!root || root.nodeType !== 1) {
       throw new Error("StudioCanvas: requires DOM-element root");
@@ -2076,7 +2106,7 @@
       themePicker.setAttribute("aria-label","Canvas theme");
       themePicker.add(new Option("Original",""));
       for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
-      themePicker.add(new Option("Themes…","compare"));
+      themePicker.add(new Option("Compare themes","compare"));
       themePicker.onfocus=()=>lastTheme=themePicker.value;
       themePicker.onchange=()=>{
         if(themePicker.value==="compare"){
@@ -2306,6 +2336,7 @@
     }
 
     function animateTo(targetX, targetY, targetZoom, optsAnim) {
+      cancelWheel();
       cancelAnimation();
       targetZoom = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM);
       var animate = optsAnim !== false && !prefersReducedMotion() && isVisible();
@@ -4046,6 +4077,7 @@
         return;
       }
 
+      cancelWheel();
       cancelAnimation();
 
       // Decide between a comment and a pan only after the pointer moves.
@@ -4709,13 +4741,11 @@
     }
 
     // Wheel zoom at pointer
-    var wheelFrame = null, wheelZoom, wheelX, wheelY;
-    function cancelWheel() {
-      if (wheelFrame !== null) cancelAnimationFrame(wheelFrame);
-      wheelFrame = null;
-    }
+    var wheelX, wheelY;
+    var wheel = wheelAnimator(() => view.zoom, z => zoomAt(wheelX, wheelY, z, false), MIN_ZOOM, MAX_ZOOM);
+    function cancelWheel() { wheel?.cancel(); }
     function onWheel(e) {
-      if (destroyed || (wheelFrame === null && !isVisible())) return;
+      if (destroyed || (!wheel.active && !isVisible())) return;
       e.preventDefault();
       e.stopPropagation();
 
@@ -4734,14 +4764,10 @@
 
       var sensitivity = e.ctrlKey || e.metaKey ? 0.0085 : 0.0018;
       var exponent = clamp(-delta * sensitivity, -0.45, 0.45);
-      var factor = Math.exp(exponent);
+      cancelAnimation();
       wheelX = e.clientX;
       wheelY = e.clientY;
-      wheelZoom = clamp((wheelFrame === null ? view.zoom : wheelZoom) * factor, MIN_ZOOM, MAX_ZOOM);
-      if (wheelFrame === null) wheelFrame = requestAnimationFrame(function () {
-        wheelFrame = null;
-        zoomAt(wheelX, wheelY, wheelZoom, false);
-      });
+      wheel.push(exponent, e.ctrlKey || e.metaKey || Math.abs(delta) < 32);
     }
 
     // Viewport keyboard shortcuts
@@ -5336,4 +5362,5 @@
       destroy: destroy
     };
   };
+  window.StudioCanvas.wheelAnimator = wheelAnimator;
 })();

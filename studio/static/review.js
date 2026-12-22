@@ -102,6 +102,8 @@
   .sc-options[popover] button[aria-checked=true]{background:#f9ebe3;color:#9e4023}
   .sc-options button:after{content:"";width:9px;height:5px;flex:none}
   .sc-options button[aria-checked=true]:after{border:solid currentColor;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
+  .sc-options[popover] button[role=menuitem]{margin-top:9px;position:relative}
+  .sc-options[popover] button[role=menuitem]:before{content:"";position:absolute;inset:-5px 5px auto;height:1px;background:#e6ded2}
   .sc-options small{margin-left:auto;font:11px system-ui;color:#776e64;font-variant-numeric:tabular-nums}
   .sc-options svg{width:23px;height:23px}
   @media(max-width:620px){.rv .rv-top .sc-choice{order:2}}
@@ -150,10 +152,10 @@
       phone:'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 19h2',
       tablet:'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2M11 19h2',
       desktop:'M2 4h20v13H2zM12 17v4m-5 0h10',
-      compare:'M2 4h8v16H2zM14 4h8v16h-8z',
       '':'M12 2 2 8l10 6 10-6zM2 12l10 6 10-6M2 16l10 6 10-6'
     };
     function icon(k){
+      if(k==='compare')return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="1.5" y="4" width="9" height="16" rx="2.5" fill="#fffaf4" stroke="#88796c" stroke-width="1.4"/><rect x="13" y="3.3" width="10" height="17.4" rx="3" fill="#36343b"/><path d="M4.5 9h3m-3 3h2" stroke="#b94d2f" stroke-width="1.5" stroke-linecap="round"/><path d="M16.5 9h3m-3 3h2" stroke="#ffceb2" stroke-width="1.5" stroke-linecap="round"/></svg>';
       if(Object.hasOwn(paths,k))return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>';
       const [,bg,,ink,accent]=themes[k];
       const tokens=k==='brand'?project()?.tokens:null;
@@ -175,8 +177,10 @@
       menu.replaceChildren();
       for(const opt of select.options){
         const row=document.createElement('button');
-        row.type='button';row.setAttribute('role','menuitemradio');
-        row.setAttribute('aria-checked',String(opt.selected));
+        row.type='button';
+        const action=opt.value==='compare';
+        row.setAttribute('role',action?'menuitem':'menuitemradio');
+        if(!action)row.setAttribute('aria-checked',String(opt.selected));
         row.innerHTML=icon(opt.value);row.append(opt.text);
         const info=document.createElement('small');
         info.textContent=size?.(opt.value)||'';row.append(info);
@@ -311,8 +315,8 @@
     function setMode(mode){
       proto=mode==='play';if(!proto)state.mode=mode;linking=false;draw();
     }
-    function reset(){Object.assign(state,{x:0,y:0,zoom:1})}
-    function scale(d){state.zoom=Math.min(12,Math.max(.25,state.zoom*d));position()}
+    function reset(){zoom.cancel();Object.assign(state,{x:0,y:0,zoom:1})}
+    function scale(d){zoom.cancel();state.zoom=Math.min(12,Math.max(.25,state.zoom*d));position()}
     function position(){
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
@@ -327,7 +331,7 @@
       stageWidth=w;
       if(divider)paintSplit();
       pct.textContent=Math.round(state.zoom*100)+'%';
-      if(!drag)remember();
+      if(!drag&&!zoom.active)remember();
     }
     function paintSplit(){
       const x=stageWidth*state.split/100;
@@ -437,15 +441,16 @@
       }
       position();if(!panel.hidden)settings();
     }
-    let zoomFrame=null;
+    const zoom=window.StudioCanvas.wheelAnimator(()=>state.zoom,z=>{state.zoom=z;position()},.25,12);
     stage.ondragstart=stage.onselectstart=e=>e.preventDefault();
     stage.onwheel=e=>{
       e.preventDefault();
-      state.zoom=Math.min(12,Math.max(.25,state.zoom*Math.exp(-e.deltaY*.002)));
-      if(zoomFrame===null)zoomFrame=requestAnimationFrame(()=>{zoomFrame=null;position()});
+      const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?800:1);
+      if(delta)zoom.push(Math.max(-.45,Math.min(.45,-delta*.002)),e.ctrlKey||Math.abs(delta)<32);
     };
     stage.onpointerdown=e=>{
       if(drag||e.target.closest('button'))return;
+      if(zoom.active){zoom.cancel();remember()}
       e.preventDefault();
       if(e.target===divider&&divider){
         divider.focus?.({preventScroll:true});
@@ -521,7 +526,7 @@
     const resize=new ResizeObserver(position);resize.observe(stage);
     if(inlineRoot)resize.observe(inlineRoot);
     dialog.onclose=()=>{
-      if(zoomFrame!==null){cancelAnimationFrame(zoomFrame);remember()}
+      if(zoom.active){zoom.cancel();remember()}
       finishDrag();resize.disconnect();dialog.remove();
       if(board){board.inert=false;board.style.visibility='';if(navigator.userActivation?.isActive)board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
     };
