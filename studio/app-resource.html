@@ -1,10 +1,32 @@
-<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}button{display:block;margin:2px 4px 4px auto;cursor:pointer;font:inherit}iframe{display:block;width:100%;height:590px;border:none}</style>
+<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui}button{display:block;margin:2px 4px 4px auto;cursor:pointer;font:inherit}iframe{display:block;width:100%;height:590px;border:none}html{color-scheme:light dark;color:var(--color-text-primary,CanvasText)}button{background:var(--color-background-secondary,Canvas);color:inherit;border:1px solid var(--color-border-primary,ButtonBorder);border-radius:8px;padding:4px 10px;font-size:12px}</style>
 <div id="waiting">Studio Canvas</div>
 <script>
 let toggle,fullscreen=false,expanded=false,modeId,enterId,modeTimer;
 let frame,canvas,seq=1,available=false;
 const requests=new Map();
 const send=m=>parent.postMessage({jsonrpc:'2.0',...m},'*');
+let appearance, colors={};
+function sendTheme(){
+ if(frame&&appearance)frame.contentWindow.postMessage({studio:'appearance',theme:appearance,colors},'*');
+}
+function hostTheme(context){
+ if(!context||(!context.theme&&!context.styles))return;
+ const root=document.documentElement,previous=appearance;
+ if(['light','dark'].includes(context.theme)){
+   appearance=context.theme;
+   root.style.colorScheme=appearance;
+ }
+ if(context.styles||context.theme!==previous){
+   colors={};
+   for(const name of ['background-primary','background-secondary','background-tertiary','text-primary','text-secondary','border-primary','ring-primary']){
+     const key='--color-'+name,value=context.styles?.variables?.[key];
+     if(typeof value==='string'&&CSS.supports('color',value)){
+       colors[key]=value;root.style.setProperty(key,value);
+     }else root.style.removeProperty(key);
+   }
+ }
+ sendTheme();
+}
 function resize(mode){
  clearTimeout(modeTimer);
  modeId=undefined;
@@ -52,8 +74,10 @@ addEventListener('message',e=>{
    if(!fullscreen&&m.result?.mode==='inline'&&m.id===enterId)resize('expanded');
    return;
  }
+ if(m.method==='ui/notifications/host-context-changed')hostTheme(m.params);
  if(frame&&m.method==='ui/notifications/host-context-changed'&&m.params?.displayMode)resize(m.params.displayMode);
  if(m.id===1&&m.result){
+   hostTheme(m.result.hostContext);
    available=!!m.result.hostCapabilities?.serverTools;
    send({method:'ui/notifications/initialized',params:{}});
  }
@@ -65,7 +89,7 @@ addEventListener('message',e=>{
    for(const r of requests.values())clearTimeout(r.timer);
    requests.clear();canvas=meta.studioCanvas;
    frame=document.createElement('iframe');
-   frame.onload=()=>{frame.contentWindow.postMessage({studio:'embedded'},'*');if((available||meta.studioSocket)&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas,socket:meta.studioSocket,fallback:available},'*')};
+   frame.onload=()=>{sendTheme();frame.contentWindow.postMessage({studio:'embedded'},'*');if((available||meta.studioSocket)&&Number.isInteger(canvas))frame.contentWindow.postMessage({studio:'ready',canvas,socket:meta.studioSocket,fallback:available},'*')};
    frame.sandbox='allow-scripts';frame.title='Studio Canvas';frame.srcdoc=meta.studioHTML;
    toggle=document.createElement('button');
    toggle.onclick=switchMode;
