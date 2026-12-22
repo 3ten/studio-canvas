@@ -2203,21 +2203,58 @@
     }
 
     var panFrame=null,gridStep=140,panDirty=false;
-    function paintPosition(){
-      panFrame=null;
-      world.style.transform="translate3d("+view.x+"px,"+view.y+"px,0) scale("+view.zoom+")";
-      grid.style.transform="translate3d("+(view.x%gridStep)+"px,"+(view.y%gridStep)+"px,0)";
+    // Keep view authoritative. Only the displayed mouse position is interpolated.
+    var panSamples = [];
+    function translateBoard(x, y) {
+      world.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + view.zoom + ")";
+      grid.style.transform = "translate3d(" + (x % gridStep) + "px," + (y % gridStep) + "px,0)";
+    }
+    function paintPosition() {
+      panFrame = null;
+      panSamples.length = 0;
+      translateBoard(view.x, view.y);
       if (!panDirty) persistCurrentView();
     }
-    function schedulePan(){
+    function paintPan(time) {
+      panFrame = null;
+      const last = panSamples[panSamples.length - 1];
+      if (!last) return paintPosition();
+      // Replay one input interval behind, capped at 60 Hz. Never extrapolate.
+      const target = time - last.delay;
+      while (panSamples.length > 1 && panSamples[1].time <= target) panSamples.shift();
+      const a = panSamples[0], b = panSamples[1];
+      if (!b) {
+        translateBoard(last.x, last.y);
+        return;
+      }
+      const t = clamp((target - a.time) / (b.time - a.time), 0, 1);
+      translateBoard(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+      panFrame = requestAnimationFrame(paintPan);
+    }
+    function schedulePan(e) {
       if (!panDirty) {
         clearTimeout(viewTimer);
         panDirty = true;
       }
-      if(panFrame===null)panFrame=requestAnimationFrame(paintPosition);
+      if (e?.pointerType === "mouse" && Number.isFinite(e.timeStamp)) {
+        const time = e.timeStamp;
+        if (!panSamples.length) {
+          panSamples.push({x:interaction.originX, y:interaction.originY, time:time-1000/60, delay:1000/60});
+        }
+        const prev = panSamples[panSamples.length - 1];
+        const dt = time - prev.time;
+        if (dt <= 0 || dt > 50) panSamples.length = 0;
+        const delay = panSamples.length ? Math.min(1000 / 60, prev.delay * .75 + dt * .25) : 1000 / 60;
+        panSamples.push({x:view.x, y:view.y, time, delay});
+        if (panSamples.length > 48) panSamples.shift();
+      } else {
+        panSamples.length = 0;
+      }
+      if (panFrame === null) panFrame = requestAnimationFrame(paintPan);
     }
     function flushPan(){
       if(panFrame!==null){cancelAnimationFrame(panFrame);paintPosition()}
+      panSamples.length = 0;
       // Save once on release, project switch or pagehide, even if the last frame already ran.
       if (panDirty) {
         panDirty = false;
@@ -3852,6 +3889,7 @@
     }
 
     function startPinch() {
+      flushPan();
       if (editingComment) commitCommentEditor(true);
       cancelAnimation();
       var pts = Array.from(activePointers.values());
@@ -4471,7 +4509,7 @@
         view.x = interaction.originX + rawDx;
         view.y = interaction.originY + rawDy;
         view.initialized = true;
-        schedulePan();
+        schedulePan(e);
         return;
       }
 
