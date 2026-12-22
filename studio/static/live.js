@@ -16,7 +16,7 @@
     let socket,ready=false,seq=0,flight=null,retry=500,remote=null,stopped=false,blocked=false;
     const queue=[];
     const cache='studio:unsent:'+project.viewScope+':'+project.id+':'+key.slice(-12);
-    const report=text=>{status.textContent=text;status.style.color=/Нет связи|Не сохранено|истекла/.test(text)?'var(--destructive,#b44222)':''};
+    const report=text=>{status.textContent=text;status.style.color=/Offline|Not saved|expired/.test(text)?'var(--destructive,#b44222)':''};
     const persist=()=>{
       try{
         if(queue.length)sessionStorage.setItem(cache,JSON.stringify(queue));
@@ -51,13 +51,13 @@
     }
     function send(force=false){
       refresh();
-      if(batch&&!force&&queue.length&&!flight&&!blocked){report('Черновик · ещё не отправлено');return}
+      if(batch&&!force&&queue.length&&!flight&&!blocked){report('Draft · not sent yet');return}
       if(blocked||!queue.length||flight)return;
-      if(!ready){report('Нет связи · комментарии ждут отправки');return}
+      if(!ready){report('Offline · comments queued');return}
       flight=++seq;refresh();
       if(project.live.bridge)parent.postMessage({studio:'patch',seq,ops:queue[0]},'*');
       else socket.send(JSON.stringify({seq,ops:queue[0]}));
-      report('Сохраняю комментарии…');
+      report('Saving comments…');
     }
     let handshake;
     function useBridge(){
@@ -66,14 +66,14 @@
       clearTimeout(handshake);
       if(socket){socket.onclose=socket.onmessage=socket.onopen=null;socket.close()}
       flight=null;ready=true;
-      report('WebSocket недоступен · отправка через MCP');
+      report('WebSocket unavailable · sending via MCP');
       send();
     }
     function reconnect(){
       ready=false;flight=null;
       if(stopped)return;
       if(project.live.fallback)return useBridge();
-      report(queue.length?'Не сохранено · скопируйте замечания':'Нет связи · повторяю подключение');
+      report(queue.length?'Not saved · copy feedback':'Offline · reconnecting');
       setTimeout(connect,retry);retry=Math.min(15000,retry*2);
     }
     function connect(){
@@ -83,7 +83,7 @@
       socket.onopen=()=>socket.send(JSON.stringify({key}));
       socket.onmessage=e=>{clearTimeout(handshake);receive(JSON.parse(e.data))};
       socket.onclose=e=>{
-        if(e.code===1008){stopped=true;report('Ссылка истекла · откройте новый холст или скопируйте замечания')}
+        if(e.code===1008){stopped=true;report('Link expired · reopen the board or copy feedback')}
         reconnect();
       };
     }
@@ -91,14 +91,14 @@
         ready=true;retry=500;
         if(msg.ack&&msg.ack===flight){
           flight=null;
-          if(msg.error){blocked=true;refresh();report('Не сохранено · '+msg.error);return}
+          if(msg.error){blocked=true;refresh();report('Not saved · '+msg.error);return}
           queue.shift();persist();refresh();
         }
         remote=msg;
         if(blocked)return;
         if(queue.length)send();
         else{
-          apply();report((msg.ack?'Сохранено':'Подключено')+(project.live.bridge?' · MCP':' · WebSocket'));
+          apply();report((msg.ack?'Saved':'Connected')+(project.live.bridge?' · MCP':' · WebSocket'));
         }
       };
 
@@ -108,8 +108,8 @@
       });
     }
     if(project.live.bridge){
-      ready=true;report('Комментарии через MCP');send();
-    }else{report('Подключаю комментарии…');connect()}
+      ready=true;report('Comments via MCP');send();
+    }else{report('Connecting…');connect()}
     const timer=setInterval(apply,300);
     addEventListener('pagehide',()=>{stopped=true;clearInterval(timer);socket?.close()},{once:true});
     const save=(before,after)=>{
@@ -125,7 +125,7 @@
         }
         queue.length=0;
         if(merged.size)queue.push([...merged.values()]);
-        else{blocked=false;report('Нет изменений')}
+        else{blocked=false;report('No changes')}
       }else queue.push(ops);
       persist();send();
     };

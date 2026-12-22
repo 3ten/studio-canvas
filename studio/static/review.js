@@ -16,7 +16,7 @@
   .rv .rv-pane{position:relative;overflow:hidden;flex:1;background:#edeae4}
   .rv .rv-sheet{position:absolute;transform-origin:0 0;background:white;box-shadow:0 1px 9px #0001}
   .rv .rv-sheet iframe,.rv .rv-sheet pre{border:0;width:100%;height:100%;margin:0;display:block;white-space:pre-wrap;overflow:auto}
-  .rv .rv-slider{position:absolute;top:0;bottom:0;cursor:ew-resize;width:30px;transform:translateX(-50%);background:linear-gradient(to right,transparent 46%,#ac4023 46% 54%,transparent 54%);z-index:5;touch-action:none}
+  .rv .rv-slider{position:absolute;top:0;bottom:0;cursor:ew-resize;left:0;width:30px;will-change:transform;background:linear-gradient(to right,transparent 46%,#ac4023 46% 54%,transparent 54%);z-index:5;touch-action:none}
   .rv .rv-slider:after{content:"↔";position:absolute;top:47%;color:white;background:#ac4023;border-radius:50%;width:30px;text-align:center;line-height:30px;font-weight:bold}
   .rv .rv-side{padding:10px;overflow:auto;max-height:40%;border-top:1px solid #ddd}
   .rv .rv-side[hidden]{display:none}
@@ -59,7 +59,7 @@
   .rv .rv-palette{background:#fcf9f4}
   @media(max-width:620px){
     .rv .rv-top{flex-wrap:wrap;gap:4px;padding:6px 10px}
-    .rv .rv-top .rv-name{flex-basis:45%;max-width:calc(100% - 155px)}
+    .rv .rv-top .rv-name{flex:1;min-width:0}
     .rv .rv-top .rv-close{order:1;margin-right:10px}
     .rv .rv-top select:not(.rv-mode),.rv .rv-scale{order:2}
     .rv .rv-scale{margin-left:auto}
@@ -75,15 +75,28 @@
   dialog.rv .rv-top select{max-width:126px;field-sizing:content;flex-shrink:0}
   dialog.rv .rv-top select.rv-mode{padding-inline:10px 27px}
   @media(max-width:370px){dialog.rv .rv-top select{padding-inline:5px 22px;background-position:right 6px center}}
+  .rv .rv-palette{gap:7px;padding:10px 14px;background:#fcf9f4}
+  .rv .rv-palette button,.rv .rv-palette button[aria-pressed=true]{
+    display:inline-flex;align-items:center;gap:7px;border-radius:20px;padding:5px 10px 5px 6px;
+    background:#fffefa;color:#5f5950;border:1px solid #e4ded5;font:500 12px system-ui;min-height:32px;
+  }
+  .rv .rv-palette button:before{content:"";width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #0001;
+    background:linear-gradient(130deg,var(--bg-chip) 48%,var(--accent-chip) 49% 73%,var(--ink-chip) 74%)}
+  .rv .rv-palette button[aria-pressed=true]{color:#83341e;border-color:#dc9a80;background:#fff2eb}
+  .rv .rv-palette button[aria-pressed=true]:after{content:"";width:8px;height:4px;transform:translateY(-1px) rotate(-45deg);border:solid #b94d2f;border-width:0 0 1.7px 1.7px}
+  .rv .rv-palette button:hover{border-color:#b94d2f}
+  .rv .rv-palette .rv-count{margin-left:auto;font-size:11px}
+  @media(max-width:610px){.rv .rv-palette{gap:4px;padding:6px}.rv .rv-palette button,.rv .rv-palette button[aria-pressed=true]{font-size:11px;gap:4px;padding:4px 7px}.rv .rv-palette button:before{width:14px;height:14px}}
+  @media(max-width:390px){.rv .rv-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rv .rv-palette button{justify-content:center}.rv .rv-palette .rv-count{text-align:center;margin:0}}
   `;
   document.head.append(css);
 
   const themes={
-    light:['Светлая','#f6f7fa','#ffffff','#192236','#425cda'],
-    green:['Зелёная','#e5f4eb','#f8fff9','#143d2d','#08784e'],
-    dark:['Тёмная','#20232b','#303540','#f1f3fc','#a2adff'],
-    black:['Чёрная','#000000','#151515','#ffffff','#ffc755'],
-    brand:['Своя','#fffaf1','#ffffff','#302d28','#a44227']
+    light:['Light','#f6f7fa','#ffffff','#192236','#425cda'],
+    green:['Green','#e5f4eb','#f8fff9','#143d2d','#08784e'],
+    dark:['Dark','#20232b','#303540','#f1f3fc','#a2adff'],
+    black:['Black','#000000','#151515','#ffffff','#ffc755'],
+    brand:['Custom','#fffaf1','#ffffff','#302d28','#a44227']
   };
   function applyTheme(node,name,tokens={}){
     const [,background,surface,ink,accent]=themes[name];
@@ -131,10 +144,10 @@
     let a=get(requested?.left||options.left)||(!focus&&get(state.left))||
       items.filter(it=>it.a===b.a&&it!==b&&it.v.status==='approved').at(-1)||
       items.filter(it=>it.a===b.a&&it!==b).at(-1)||items.find(it=>it!==b)||b;
-    if(options.mode==='themes')state.mode='themes';
+    if(['themes','wipe','side'].includes(options.mode))state.mode=options.mode;
     let proto=options.proto||(items.length===1&&state.mode!=='themes'), linking=false, drag=null;
     const dialog=document.createElement('dialog');
-    dialog.className='rv';dialog.setAttribute('aria-label','Проверка экранов');
+    dialog.className='rv';dialog.setAttribute('aria-label','Review screens');
     const inlineRoot=document.getElementById('studio-stage');
     const board=inlineRoot?.querySelector('#board');
     (inlineRoot||document.body).append(dialog);
@@ -158,46 +171,49 @@
     const bar=el(dialog,'div','rv-row');
     bar.className+=' rv-top';
     const title=el(bar,'strong','rv-name');
-    const modes=[['play','▷ Прототип'],['side','Рядом'],['wipe','Ползунок'],['themes','Темы рядом'],['diff','Разница']];
-    const modePicker=select(bar,'Режим просмотра',modes,'play',setMode);
+    const modes=[['play','▷ Prototype'],['side','Side by side'],['wipe','Before / after'],['themes','Themes'],['diff','Difference']];
+    const modePicker=select(bar,'View mode',modes,'play',setMode);
     modePicker.className='rv-mode';
     const devices={auto:null,phone:[390,844],tablet:[820,1180],desktop:[1440,900]};
-    const device=select(bar,'Устройство',[['auto','Оригинал'],['phone','Телефон'],['tablet','Планшет'],['desktop','Компьютер']],state.device,v=>{state.device=v;reset();draw()});
-    const single=select(bar,'Тема',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
+    const device=select(bar,'Device',[['auto','Original'],['phone','Phone'],['tablet','Tablet'],['desktop','Desktop']],state.device,v=>{state.device=v;reset();draw()});
+    const single=select(bar,'Theme',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
     const magnify=el(bar,'div','rv-scale');
-    button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Закрыть сравнение');
+    button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Close comparison');
     const picks=el(dialog,'div','rv-row');
     const groups=[...new Set(project.artifacts.map(f=>f.section?.name).filter(Boolean))];
-    if(groups.length)select(picks,'Раздел',[['','Все разделы'],...groups.map(g=>[g,g])],'',name=>{
+    if(groups.length)select(picks,'Section',[['','All sections'],...groups.map(g=>[g,g])],'',name=>{
       const list=variants().filter(([id])=>!name||get(id).a.section?.name===name);
       for(const n of [left,right]){
         n.replaceChildren(...list.map(([id,text])=>new Option(text,id)));
       }
       a=get(list[0][0]);b=get(list.at(-1)[0]);draw();
     });
-    const labels={draft:'Черновик',review:'На проверке',approved:'Согласовано',implemented:'Реализовано'};
+    const labels={draft:'Draft',review:'In review',approved:'Approved',implemented:'Implemented'};
     const variants=()=>items.map(({a,v,i})=>[v.id,(a.section?a.section.name+' / ':'')+a.title+' · '+(requested?'#'+v.id:'v'+(i+1))+' · '+(labels[v.status]||labels.draft)]);
-    const left=select(picks,'Слева',variants(),a.v.id,v=>{a=get(v);draw()});
+    const left=select(picks,'Left',variants(),a.v.id,v=>{a=get(v);draw()});
     left.className='rv-pick';
     const swap=button(picks,'⇄',()=>{[a,b]=[b,a];draw()});
-    const right=select(picks,'Справа',variants(),b.v.id,v=>{b=get(v);draw()});
+    const right=select(picks,'Right',variants(),b.v.id,v=>{b=get(v);draw()});
     right.className='rv-pick';
     const palette=el(dialog,'div','rv-row');palette.className='rv-row rv-palette';
     const choices=names.map(k=>button(palette,themes[k][0],()=>{
       const next=names.filter(n=>n===k?!state.compareThemes.includes(n):state.compareThemes.includes(n));
-      if(next.length>=2){state.compareThemes=next;draw()}
+      if(next.length<2){counter.textContent='Keep at least two themes';return}
+      state.compareThemes=next;draw();
     }));
-    el(palette,'span','','Выберите минимум две темы');
+    const counter=el(palette,'span','rv-count');
+    counter.setAttribute('role','status');
+    palette.setAttribute('role','group');palette.setAttribute('aria-label','Themes to compare');
     const stage=el(dialog,'div','rv-stage');
     const controls=el(dialog,'div','rv-row');
     button(magnify,'−',()=>scale(.8));
     const pct=button(magnify,'100%',()=>{reset();position()});
     button(magnify,'+',()=>scale(1.25));
-    pct.title='Вместить экран';
+    pct.title='Fit to view';
     const hint=el(controls,'span');
     const panel=el(dialog,'div','rv-side');panel.hidden=true;
-    if(options.action)button(controls,'Настроить экран',()=>{panel.hidden=!panel.hidden;settings()});
-    let sheets=[],divider;
+    if(options.action)button(controls,'Frame settings',()=>{panel.hidden=!panel.hidden;settings()});
+    let sheets=[],divider,frame=null,stageWidth=0;
     function setMode(mode){
       proto=mode==='play';if(!proto)state.mode=mode;linking=false;draw();
     }
@@ -214,13 +230,30 @@
         sheet.style.width=width+'px';sheet.style.height=height+'px';
         sheet.style.transform='translate('+(paneWidth/2-(.5+state.x)*width*factor)+'px,'+(h/2-(.5+state.y)*height*factor)+'px) scale('+factor+')';
       }
-      if(divider){
-        sheets[1].pane.style.clipPath='inset(0 0 0 '+state.split+'%)';
-        divider.style.left=state.split+'%';divider.setAttribute('aria-valuenow',Math.round(state.split));
-      }
-      pct.textContent=Math.round(state.zoom*100)+'%';remember();
+      stageWidth=w;
+      if(divider)paintSplit();
+      pct.textContent=Math.round(state.zoom*100)+'%';
+      if(!drag)remember();
     }
-    function split(n){state.split=Math.max(0,Math.min(100,n));position()}
+    function paintSplit(){
+      const x=stageWidth*state.split/100;
+      sheets[1].pane.style.clipPath='inset(0 0 0 '+x+'px)';
+      divider.style.transform='translate3d('+(x-15)+'px,0,0)';
+      divider.setAttribute('aria-valuenow',Math.round(state.split));
+    }
+    function paintDrag(){
+      frame=null;
+      if(drag?.slider)paintSplit();else position();
+    }
+    function finishDrag(){
+      if(!drag)return;
+      if(frame!==null){cancelAnimationFrame(frame);paintDrag()}
+      drag=null;remember();
+    }
+    function split(n){
+      state.split=Math.max(0,Math.min(100,n));
+      if(!drag){paintSplit();remember()}
+    }
     const pixels=item=>item.v.content?.match(/<img[^>]+src=["'](data:image\/(?:png|webp|jpeg);base64,[a-z0-9+/=]+)["']/i)?.[1];
     async function difference(sheet){
       try{
@@ -228,8 +261,8 @@
           const img=new Image();img.src=pixels(it);await img.decode();return img;
         }));
         if(!sheet.isConnected)return;
-        if(l.width!==r.width||l.height!==r.height)throw Error('Для разницы нужны одинаковые размеры снимков');
-        if(l.width*l.height>12000000)throw Error('Лимит сравнения — 12 Мп');
+        if(l.width!==r.width||l.height!==r.height)throw Error('Images must have identical dimensions');
+        if(l.width*l.height>12000000)throw Error('Comparison limit — 12 MP');
         const c=el(sheet,'canvas');c.width=l.width;c.height=l.height;
         c.style.cssText='width:100%;height:100%;object-fit:contain';
         const ctx=c.getContext('2d',{willReadFrequently:true});
@@ -245,11 +278,11 @@
           }else d[i+3]*=.28;
         }
         ctx.putImageData(after,0,0);
-        hint.textContent='Изменено '+(100*count/(c.width*c.height)).toFixed(2)+'% пикселей';
+        hint.textContent='Changed '+(100*count/(c.width*c.height)).toFixed(2)+'% of pixels';
       }catch(e){if(sheet.isConnected)hint.textContent=e.message}
     }
     function draw(){
-      stage.replaceChildren();sheets=[];divider=null;
+      finishDrag();stage.replaceChildren();sheets=[];divider=null;
       const diffHidden=!(pixels(a)&&pixels(b));
       const diffOption=modePicker.options?.[4];
       if(diffOption)diffOption.hidden=diffOption.disabled=diffHidden;
@@ -259,15 +292,19 @@
       title.textContent=b.a.title;
       title.title=b.a.title+' · v'+(b.i+1)+' · '+(labels[b.v.status]||labels.draft);
       picks.hidden=items.length===1&&(proto||state.mode==='themes');
-      device.title='Устройство';single.title='Оформление';
+      device.title='Device';single.title='Appearance';
       const multi=!proto&&state.mode==='themes';
       single.hidden=multi||delta;
       left.hidden=swap.hidden=multi||proto;
       palette.hidden=!multi;
+      counter.textContent=state.compareThemes.length+' selected';
       choices.forEach((btn,i)=>{
+        const k=names[i], [,bg,,ink,accent]=themes[k];
+        const swatch=(field,fallback)=>k==='brand'&&/^#[a-f0-9]{6}$/i.test(project.tokens?.[field])?project.tokens[field]:fallback;
+        btn.style.cssText='--bg-chip:'+swatch('background',bg)+';--ink-chip:'+swatch('ink',ink)+';--accent-chip:'+swatch('accent',accent);
         const active=state.compareThemes.includes(names[i]);
         btn.setAttribute('aria-pressed',String(active));
-        btn.disabled=active&&state.compareThemes.length===2;
+        btn.title=active?'Remove '+themes[k][0]:'Add '+themes[k][0];
       });
       left.value=a.v.id;right.value=b.v.id;
       if(!proto){state.left=a.v.id;state.right=b.v.id;}
@@ -283,7 +320,7 @@
         const sheet=el(pane,'div','rv-sheet');
         const node=preview({...item.a,versions:[item.v]});
         if(isImage(item.v.content)){
-          hint.textContent='У изображения фиксированные цвета. Для тем нужен HTML.';
+          hint.textContent='Images keep their original colors. Themes require HTML.';
         }else applyTheme(node,name,project.tokens||{});
         if(multi)el(pane,'span','rv-label',themes[name][0]);
         node.style.pointerEvents=proto&&!linking?'auto':'none';sheet.append(node);
@@ -297,16 +334,22 @@
         }
       }
       if(!proto&&state.mode==='wipe'){
-        sheets[1].pane.style.cssText='position:absolute;inset:0';
+        sheets[1].pane.style.cssText='position:absolute;inset:0;will-change:clip-path';
         divider=el(stage,'div','rv-slider');divider.tabIndex=0;
-        divider.setAttribute('role','slider');divider.setAttribute('aria-label','Граница сравнения');
+        divider.setAttribute('role','slider');divider.setAttribute('aria-label','Comparison divider');
         divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();split(state.split+(e.key==='ArrowRight'?2:-2))}};
       }
       position();if(!panel.hidden)settings();
     }
     stage.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002))};
     stage.onpointerdown=e=>{
-      if(e.target.closest('button'))return;
+      if(drag||e.target.closest('button'))return;
+      if(e.target===divider&&divider){
+        const bounds=stage.getBoundingClientRect();
+        drag={id:e.pointerId,slider:true,x:e.clientX,start:state.split,w:bounds.width};
+        stage.setPointerCapture(e.pointerId);
+        return;
+      }
       if(linking){
         const rect=sheets[0].sheet.getBoundingClientRect();
         const u=(e.clientX-rect.x)/rect.width,v=(e.clientY-rect.y)/rect.height;
@@ -322,10 +365,13 @@
     };
     stage.onpointermove=e=>{
       if(!drag||drag.id!==e.pointerId)return;
-      if(drag.slider)return split(100*(e.clientX-stage.getBoundingClientRect().left)/stage.clientWidth);
-      state.x=drag.cx-(e.clientX-drag.x)/drag.w;state.y=drag.cy-(e.clientY-drag.y)/drag.h;position();
+      if(frame===null)frame=requestAnimationFrame(paintDrag);
+      if(drag.slider)return split(drag.start+100*(e.clientX-drag.x)/drag.w);
+      state.x=drag.cx-(e.clientX-drag.x)/drag.w;state.y=drag.cy-(e.clientY-drag.y)/drag.h;
     };
-    stage.onlostpointercapture=()=>drag=null;
+    stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+      if(drag?.id===e.pointerId)finishDrag();
+    };
     async function action(name,data,apply){
       try{const result=await options.action(name,data);apply(result);options.changed?.();draw()}
       catch(e){hint.textContent=e.message}
@@ -339,31 +385,31 @@
       };
       const tokens={...project.tokens};
       const design=el(panel,'div','rv-row');
-      el(design,'strong','','Своя тема');
+      el(design,'strong','','Custom theme');
       for(const [i,key] of ['background','surface','ink','accent'].entries()){
-        const label=el(design,'label','',['Фон','Карточки','Текст','Акцент'][i]);
+        const label=el(design,'label','',['Background','Surface','Text','Accent'][i]);
         const color=input(label,key);color.type='color';color.value=tokens[key]||themes.brand[i+1];
         color.oninput=()=>tokens[key]=color.value;
       }
-      button(design,'Применить к проекту',()=>action('design',{tokens},()=>{
+      button(design,'Apply to project',()=>action('design',{tokens},()=>{
         project.tokens=tokens;state.theme=single.value='brand';
         if(!state.compareThemes.includes('brand'))state.compareThemes.push('brand');
       }));
-      const section=input(row,'Название раздела',frame.section?.name);
-      button(row,'Назначить раздел',()=>action('create_section',{name:section.value,artifacts:[frame.id]},s=>frame.section=s));
+      const section=input(row,'Section name',frame.section?.name);
+      button(row,'Assign section',()=>action('create_section',{name:section.value,artifacts:[frame.id]},s=>frame.section=s));
       const src=el(panel,'div','rv-row');
-      const widget=input(src,'Путь к виджету',frame.source?.widget);
-      const test=input(src,'Путь к тесту',frame.source?.test);
-      const commit=input(src,'Коммит',frame.source?.revision);
-      button(src,'Сохранить привязку',()=>action('source',{artifact:frame.id,widget:widget.value,test:test.value,commit:commit.value},()=>frame.source={widget:widget.value,test:test.value,revision:commit.value}));
+      const widget=input(src,'Widget path',frame.source?.widget);
+      const test=input(src,'Test path',frame.source?.test);
+      const commit=input(src,'Commit',frame.source?.revision);
+      button(src,'Save reference',()=>action('source',{artifact:frame.id,widget:widget.value,test:test.value,commit:commit.value},()=>frame.source={widget:widget.value,test:test.value,revision:commit.value}));
       const dest=project.artifacts.filter(it=>it!==frame);
       if(!dest.length)return;
       const links=el(panel,'div','rv-row');
-      const target=select(links,'Куда перейти',dest.map(it=>[it.id,it.title]),dest[0].id,()=>{});
-      const label=input(links,'Название действия');
-      button(links,'Указать точку',()=>{
-        linking={artifact:frame.id,target:Number(target.value),label:label.value||'Перейти'};
-        proto=true;panel.hidden=true;draw();hint.textContent='Нажмите на элемент экрана';
+      const target=select(links,'Destination',dest.map(it=>[it.id,it.title]),dest[0].id,()=>{});
+      const label=input(links,'Action name');
+      button(links,'Set hotspot',()=>{
+        linking={artifact:frame.id,target:Number(target.value),label:label.value||'Go to'};
+        proto=true;panel.hidden=true;draw();hint.textContent='Click an element on the screen';
       });
       for(const link of project.links||[])if(link.source===frame.id)
         button(links,link.label+' ×',()=>action('disconnect',{link:link.id},()=>project.links=project.links.filter(it=>it!==link)));
@@ -371,10 +417,10 @@
     const resize=new ResizeObserver(position);resize.observe(stage);
     if(inlineRoot)resize.observe(inlineRoot);
     dialog.onclose=()=>{
-      resize.disconnect();dialog.remove();
-      if(board){board.inert=false;board.style.visibility='';board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
+      finishDrag();resize.disconnect();dialog.remove();
+      if(board){board.inert=false;board.style.visibility='';if(navigator.userActivation?.isActive)board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
     };
     if(board)dialog.show();else dialog.showModal();
-    draw();dialog.focus?.({preventScroll:true});
+    draw();if(!board||navigator.userActivation?.isActive)dialog.focus?.({preventScroll:true});
   };
 })();

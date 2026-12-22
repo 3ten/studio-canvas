@@ -27,48 +27,48 @@
   var MIN_MARK_SIZE = 4;
 
   var MARK_COLORS = [
-    { value: "#c45a3b", label: "Терракотовый" },
-    { value: "#d97706", label: "Янтарный" },
-    { value: "#2563eb", label: "Синий" },
-    { value: "#2f7d57", label: "Зелёный" },
-    { value: "#6d4c9c", label: "Фиолетовый" }
+    { value: "#c45a3b", label: "Terracotta" },
+    { value: "#d97706", label: "Amber" },
+    { value: "#2563eb", label: "Blue" },
+    { value: "#2f7d57", label: "Green" },
+    { value: "#6d4c9c", label: "Purple" }
   ];
 
   var MARK_WIDTHS = [
-    { value: 2, label: "Тонкая линия", dot: 4 },
-    { value: 4, label: "Средняя линия", dot: 7 },
-    { value: 7, label: "Толстая линия", dot: 10 }
+    { value: 2, label: "Thin stroke", dot: 4 },
+    { value: 4, label: "Medium stroke", dot: 7 },
+    { value: 7, label: "Thick stroke", dot: 10 }
   ];
 
   var TOOL_DEFS = [
     {
       id: "select",
-      label: "Выбрать",
-      title: "Перемещение и размер (V или удерживайте Shift)",
+      label: "Select",
+      title: "Move and resize (V or hold Shift)",
       svg: "<path d='M4 3l7.5 18 2.6-7.2L21.5 11 4 3z'/>"
     },
     {
       id: "pan",
-      label: "Панорама и комментарии",
-      title: "Тяните для перемещения, нажмите для комментария (H или C)",
+      label: "Pan and comment",
+      title: "Drag to pan, click to comment (H or C)",
       svg: "<path d='M18 11V6a2 2 0 0 0-4 0v4'/><path d='M14 10V4a2 2 0 0 0-4 0v6'/><path d='M10 10.5V6a2 2 0 0 0-4 0v8'/><path d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.3 16.2a2 2 0 0 1 2.9-2.7L8 15'/>"
     },
     {
       id: "arrow",
-      label: "Стрелка",
-      title: "Потяните, чтобы нарисовать стрелку. Клик по стрелке удаляет её (A)",
+      label: "Arrow",
+      title: "Drag to draw an arrow. Click an arrow to remove it (A)",
       svg: "<path d='M5 19L19 5'/><path d='M10 5h9v9'/>"
     },
     {
       id: "freehand",
-      label: "Карандаш",
-      title: "Свободное рисование (P)",
+      label: "Pencil",
+      title: "Draw freehand (P)",
       svg: "<path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'/>"
     },
     {
       id: "rect",
-      label: "Выделение",
-      title: "Полупрозрачный прямоугольник (R)",
+      label: "Highlight",
+      title: "Translucent rectangle (R)",
       svg: "<rect x='4' y='5' width='16' height='14' rx='2'/>"
     }
   ];
@@ -78,13 +78,13 @@
 
   var KIND_LABELS = {
     html: "HTML",
-    web: "Страница",
-    page: "Страница",
+    web: "Page",
+    page: "Page",
     markdown: "Markdown",
     md: "Markdown",
-    text: "Текст",
-    txt: "Текст",
-    code: "Код",
+    text: "Text",
+    txt: "Text",
+    code: "Code",
     js: "JavaScript",
     ts: "TypeScript",
     css: "CSS",
@@ -93,26 +93,26 @@
     react: "React",
     jsx: "JSX",
     tsx: "TSX",
-    doc: "Документ",
-    document: "Документ",
-    design: "Макет",
-    prototype: "Прототип",
-    diagram: "Схема",
-    mermaid: "Схема",
-    note: "Заметка",
-    prompt: "Промпт",
-    spec: "Спецификация"
+    doc: "Document",
+    document: "Document",
+    design: "Design",
+    prototype: "Prototype",
+    diagram: "Diagram",
+    mermaid: "Diagram",
+    note: "Note",
+    prompt: "Prompt",
+    spec: "Specification"
   };
 
   var RESIZE_DIRS = [
-    { dir: "n", label: "Изменить размер: верхняя граница" },
-    { dir: "s", label: "Изменить размер: нижняя граница" },
-    { dir: "e", label: "Изменить размер: правая граница" },
-    { dir: "w", label: "Изменить размер: левая граница" },
-    { dir: "nw", label: "Изменить размер: верхний левый угол" },
-    { dir: "ne", label: "Изменить размер: верхний правый угол" },
-    { dir: "sw", label: "Изменить размер: нижний левый угол" },
-    { dir: "se", label: "Изменить размер: нижний правый угол" }
+    { dir: "n", label: "Resize from top" },
+    { dir: "s", label: "Resize from bottom" },
+    { dir: "e", label: "Resize from right" },
+    { dir: "w", label: "Resize from left" },
+    { dir: "nw", label: "Resize from top left" },
+    { dir: "ne", label: "Resize from top right" },
+    { dir: "sw", label: "Resize from bottom left" },
+    { dir: "se", label: "Resize from bottom right" }
   ];
 
   var CSS_TEXT = [
@@ -1454,15 +1454,6 @@
     );
   }
 
-  function pluralRu(n, one, few, many) {
-    var abs = Math.abs(Math.floor(n)) % 100;
-    var mod = abs % 10;
-    if (abs >= 11 && abs <= 19) return many;
-    if (mod === 1) return one;
-    if (mod >= 2 && mod <= 4) return few;
-    return many;
-  }
-
   function formatVersionCount(versions) {
     var count = 0;
     if (Array.isArray(versions)) {
@@ -1471,15 +1462,15 @@
       count = versions;
     }
     if (count <= 0) return "";
-    return count + " " + pluralRu(count, "версия", "версии", "версий");
+    return count + " " + (count===1?"version":"versions");
   }
 
   function formatFrameCount(count) {
-    return count + " " + pluralRu(count, "фрейм", "фрейма", "фреймов");
+    return count + " " + (count===1?"frame":"frames");
   }
 
   function formatSelectedCount(count) {
-    return "Выбрано: " + count + " " + pluralRu(count, "фрейм", "фрейма", "фреймов");
+    return "Selected: " + count + " " + (count===1?"frame":"frames");
   }
 
   function formatKind(kind) {
@@ -1547,7 +1538,7 @@
 
   window.StudioCanvas = function StudioCanvas(root, options) {
     if (!root || root.nodeType !== 1) {
-      throw new Error("StudioCanvas: требуется DOM-элемент root");
+      throw new Error("StudioCanvas: requires DOM-element root");
     }
 
     var opts = options || {};
@@ -1632,8 +1623,8 @@
     viewport.className = "sc-viewport";
     viewport.tabIndex = 0;
     viewport.setAttribute("role", "region");
-    viewport.setAttribute("aria-roledescription", "интерактивный холст");
-    viewport.setAttribute("aria-label", "Бесконечный холст проекта");
+    viewport.setAttribute("aria-roledescription", "interactive canvas");
+    viewport.setAttribute("aria-label", "Infinite project canvas");
 
     const grid=document.createElement("div");
     grid.className="sc-grid";
@@ -1766,16 +1757,16 @@
     );
     var emptyTitle = document.createElement("h3");
     emptyTitle.className = "sc-empty-title";
-    emptyTitle.textContent = "На холсте пока пусто";
+    emptyTitle.textContent = "Your canvas is empty";
     var emptyText = document.createElement("p");
     emptyText.className = "sc-empty-text";
-    emptyText.textContent = "Создайте первый артефакт, чтобы разместить его на бесконечном холсте проекта.";
+    emptyText.textContent = "Create your first artifact to place it on the canvas.";
     var emptyBtn = document.createElement("button");
     emptyBtn.type = "button";
     emptyBtn.className = "sc-btn sc-btn-accent sc-empty-btn";
     emptyBtn.appendChild(createSvg("<path d='M12 5v14M5 12h14'/>"));
     var emptyBtnLabel = document.createElement("span");
-    emptyBtnLabel.textContent = "Создать артефакт";
+    emptyBtnLabel.textContent = "Create artifact";
     emptyBtn.appendChild(emptyBtnLabel);
     emptyCard.appendChild(emptyIcon);
     emptyCard.appendChild(emptyTitle);
@@ -1788,7 +1779,7 @@
     commentEditor.className = "sc-comment-editor";
     commentEditor.hidden = true;
     commentEditor.setAttribute("role", "dialog");
-    commentEditor.setAttribute("aria-label", "Редактирование комментария");
+    commentEditor.setAttribute("aria-label", "Edit comment");
 
     var ceHead = document.createElement("div");
     ceHead.className = "sc-comment-editor-head";
@@ -1797,7 +1788,7 @@
     var ceSwatch = document.createElement("span");
     ceSwatch.className = "sc-comment-editor-swatch";
     var ceTitleText = document.createElement("span");
-    ceTitleText.textContent = "Комментарий";
+    ceTitleText.textContent = "Comment";
     ceTitleWrap.appendChild(ceSwatch);
     ceTitleWrap.appendChild(ceTitleText);
     var ceCloseBtn = document.createElement("button");
@@ -1806,15 +1797,15 @@
     ceCloseBtn.style.width = "24px";
     ceCloseBtn.style.height = "24px";
     ceCloseBtn.style.minWidth = "24px";
-    ceCloseBtn.setAttribute("aria-label", "Закрыть редактор комментария");
+    ceCloseBtn.setAttribute("aria-label", "Close comment editor");
     ceCloseBtn.appendChild(createSvg("<path d='M18 6L6 18M6 6l12 12'/>"));
     ceHead.appendChild(ceTitleWrap);
     ceHead.appendChild(ceCloseBtn);
 
     var ceTextarea = document.createElement("textarea");
     ceTextarea.className = "sc-comment-textarea";
-    ceTextarea.placeholder = "Напишите комментарий…";
-    ceTextarea.setAttribute("aria-label", "Текст комментария");
+    ceTextarea.placeholder = "Write a comment…";
+    ceTextarea.setAttribute("aria-label", "Comment text");
     ceTextarea.rows = 3;
 
     var ceActions = document.createElement("div");
@@ -1822,18 +1813,18 @@
     var ceDeleteBtn = document.createElement("button");
     ceDeleteBtn.type = "button";
     ceDeleteBtn.className = "sc-btn sc-btn-danger";
-    ceDeleteBtn.setAttribute("aria-label", "Удалить комментарий");
+    ceDeleteBtn.setAttribute("aria-label", "Delete comment");
     ceDeleteBtn.appendChild(createSvg("<path d='M3 6h18'/><path d='M8 6V4h8v2'/><path d='M19 6l-1 14H6L5 6'/>"));
     var ceRight = document.createElement("div");
     ceRight.className = "sc-comment-editor-right";
     var ceCancelBtn = document.createElement("button");
     ceCancelBtn.type = "button";
     ceCancelBtn.className = "sc-btn";
-    ceCancelBtn.textContent = "Отмена";
+    ceCancelBtn.textContent = "Cancel";
     var ceSaveBtn = document.createElement("button");
     ceSaveBtn.type = "button";
     ceSaveBtn.className = "sc-btn sc-btn-accent";
-    ceSaveBtn.textContent = "Сохранить";
+    ceSaveBtn.textContent = "Save";
     ceRight.appendChild(ceCancelBtn);
     ceRight.appendChild(ceSaveBtn);
     ceActions.appendChild(ceDeleteBtn);
@@ -1847,14 +1838,14 @@
     var hintsEl = document.createElement("div");
     hintsEl.className = "sc-hints";
     hintsEl.setAttribute("aria-hidden", "true");
-    hintsEl.textContent = "Тяните холст мышью · Клик — комментарий · Shift — двигать и менять размер";
+    hintsEl.textContent = "Drag to pan · Click to comment · Shift — move and resize";
 
     // Floating context bar (colors / stroke width / delete selected mark)
     var contextBar = document.createElement("div");
     contextBar.className = "sc-context-bar";
     contextBar.hidden = true;
     contextBar.setAttribute("role", "toolbar");
-    contextBar.setAttribute("aria-label", "Параметры пометки");
+    contextBar.setAttribute("aria-label", "Annotation options");
 
     var swatchButtons = [];
     for (var ci = 0; ci < MARK_COLORS.length; ci++) {
@@ -1864,7 +1855,7 @@
         swBtn.className = "sc-swatch-btn";
         swBtn.dataset.color = col.value;
         swBtn.style.setProperty("--sc-swatch", col.value);
-        swBtn.setAttribute("aria-label", "Цвет: " + col.label);
+        swBtn.setAttribute("aria-label", "Color: " + col.label);
         swBtn.setAttribute("aria-pressed", String(col.value === markColor));
         swBtn.title = col.label;
         swBtn.addEventListener("click", function () {
@@ -1910,8 +1901,8 @@
     ctxDeleteBtn.style.height = "24px";
     ctxDeleteBtn.style.minWidth = "24px";
     ctxDeleteBtn.hidden = true;
-    ctxDeleteBtn.setAttribute("aria-label", "Удалить выбранную пометку");
-    ctxDeleteBtn.title = "Удалить пометку (Delete)";
+    ctxDeleteBtn.setAttribute("aria-label", "Delete selected annotation");
+    ctxDeleteBtn.title = "Delete annotation (Delete)";
     ctxDeleteBtn.appendChild(createSvg("<path d='M3 6h18'/><path d='M8 6V4h8v2'/><path d='M19 6l-1 14H6L5 6'/>"));
     contextBar.appendChild(ctxSepDelete);
     contextBar.appendChild(ctxDeleteBtn);
@@ -1920,12 +1911,12 @@
     var toolbar = document.createElement("div");
     toolbar.className = "sc-toolbar";
     toolbar.setAttribute("role", "toolbar");
-    toolbar.setAttribute("aria-label", "Управление холстом и пометками");
+    toolbar.setAttribute("aria-label", "Canvas and annotation controls");
 
     var toolsGroup = document.createElement("div");
     toolsGroup.className = "sc-tool-group";
     toolsGroup.setAttribute("role", "group");
-    toolsGroup.setAttribute("aria-label", "Инструменты");
+    toolsGroup.setAttribute("aria-label", "Tools");
 
     var toolButtons = new Map();
     for (var ti = 0; ti < TOOL_DEFS.length; ti++) {
@@ -1953,29 +1944,29 @@
     var historyGroup = document.createElement("div");
     historyGroup.className = "sc-tool-group";
     historyGroup.setAttribute("role", "group");
-    historyGroup.setAttribute("aria-label", "История пометок");
+    historyGroup.setAttribute("aria-label", "Annotation history");
 
     var undoBtn = document.createElement("button");
     undoBtn.type = "button";
     undoBtn.className = "sc-btn sc-btn-icon";
-    undoBtn.setAttribute("aria-label", "Отменить действие");
-    undoBtn.title = "Отменить (Ctrl+Z)";
+    undoBtn.setAttribute("aria-label", "Undo action");
+    undoBtn.title = "Undo (Ctrl+Z)";
     undoBtn.disabled = true;
     undoBtn.appendChild(createSvg("<path d='M9 14L4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/>"));
 
     var redoBtn = document.createElement("button");
     redoBtn.type = "button";
     redoBtn.className = "sc-btn sc-btn-icon";
-    redoBtn.setAttribute("aria-label", "Повторить действие");
-    redoBtn.title = "Повторить (Ctrl+Shift+Z)";
+    redoBtn.setAttribute("aria-label", "Redo action");
+    redoBtn.title = "Redo (Ctrl+Shift+Z)";
     redoBtn.disabled = true;
     redoBtn.appendChild(createSvg("<path d='M15 14l5-5-5-5'/><path d='M20 9H9.5a5.5 5.5 0 0 0 0 11H13'/>"));
 
     var deleteMarkBtn = document.createElement("button");
     deleteMarkBtn.type = "button";
     deleteMarkBtn.className = "sc-btn sc-btn-icon sc-btn-danger-ghost";
-    deleteMarkBtn.setAttribute("aria-label", "Удалить выбранную пометку");
-    deleteMarkBtn.title = "Удалить пометку (Delete)";
+    deleteMarkBtn.setAttribute("aria-label", "Delete selected annotation");
+    deleteMarkBtn.title = "Delete annotation (Delete)";
     deleteMarkBtn.disabled = true;
     deleteMarkBtn.appendChild(createSvg("<path d='M3 6h18'/><path d='M8 6V4h8v2'/><path d='M19 6l-1 14H6L5 6'/>"));
 
@@ -1990,22 +1981,22 @@
     var zoomOutBtn = document.createElement("button");
     zoomOutBtn.type = "button";
     zoomOutBtn.className = "sc-btn sc-btn-icon";
-    zoomOutBtn.setAttribute("aria-label", "Уменьшить масштаб");
-    zoomOutBtn.title = "Уменьшить (−)";
+    zoomOutBtn.setAttribute("aria-label", "Zoom out");
+    zoomOutBtn.title = "Zoom out (−)";
     zoomOutBtn.appendChild(createSvg("<path d='M5 12h14'/>"));
 
     var zoomBtn = document.createElement("button");
     zoomBtn.type = "button";
     zoomBtn.className = "sc-btn sc-btn-zoom";
-    zoomBtn.setAttribute("aria-label", "Масштаб 100%, нажмите для сброса вида");
-    zoomBtn.title = "Сбросить масштаб до 100% (0)";
+    zoomBtn.setAttribute("aria-label", "Zoom 100%, click to reset view");
+    zoomBtn.title = "Reset zoom to 100% (0)";
     zoomBtn.textContent = "100%";
 
     var zoomInBtn = document.createElement("button");
     zoomInBtn.type = "button";
     zoomInBtn.className = "sc-btn sc-btn-icon";
-    zoomInBtn.setAttribute("aria-label", "Увеличить масштаб");
-    zoomInBtn.title = "Увеличить (+)";
+    zoomInBtn.setAttribute("aria-label", "Zoom in");
+    zoomInBtn.title = "Zoom in (+)";
     zoomInBtn.appendChild(createSvg("<path d='M12 5v14M5 12h14'/>"));
 
     var sep1 = document.createElement("div");
@@ -2015,8 +2006,8 @@
     var fitBtn = document.createElement("button");
     fitBtn.type = "button";
     fitBtn.className = "sc-btn sc-btn-fit-sm";
-    fitBtn.setAttribute("aria-label", "Вместить всё");
-    fitBtn.title = "Вместить все фреймы (1)";
+    fitBtn.setAttribute("aria-label", "Fit all");
+    fitBtn.title = "Fit all frames (1)";
     fitBtn.appendChild(
       createSvg(
         "<path d='M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'/>"
@@ -2024,14 +2015,14 @@
     );
     var fitLabel = document.createElement("span");
     fitLabel.className = "sc-btn-label-hide-sm";
-    fitLabel.textContent = "Вместить";
+    fitLabel.textContent = "Fit";
     fitBtn.appendChild(fitLabel);
 
     var resetBtn = document.createElement("button");
     resetBtn.type = "button";
     resetBtn.className = "sc-btn sc-btn-icon";
-    resetBtn.setAttribute("aria-label", "Сбросить вид");
-    resetBtn.title = "Сбросить вид (0)";
+    resetBtn.setAttribute("aria-label", "Reset view");
+    resetBtn.title = "Reset view (0)";
     resetBtn.appendChild(
       createSvg("<path d='M3 12a9 9 0 1 0 3-6.7L3 8'/><path d='M3 3v5h5'/>")
     );
@@ -2057,12 +2048,12 @@
       createBtn = document.createElement("button");
       createBtn.type = "button";
       createBtn.className = "sc-btn sc-btn-accent";
-      createBtn.setAttribute("aria-label", "Создать артефакт");
-      createBtn.title = "Создать артефакт";
+      createBtn.setAttribute("aria-label", "Create artifact");
+      createBtn.title = "Create artifact";
       createBtn.appendChild(createSvg("<path d='M12 5v14M5 12h14'/>"));
       var createLabel = document.createElement("span");
       createLabel.className = "sc-btn-label-hide-sm";
-      createLabel.textContent = "Создать";
+      createLabel.textContent = "Create";
       createBtn.appendChild(createLabel);
 
       toolbar.appendChild(sep2);
@@ -2080,22 +2071,22 @@
       reviewButton.className="sc-btn";
 
 
-      reviewButton.onclick=()=>{if(currentProject?.artifacts.length)opts.review();else showToast("Добавьте экран")};
+      reviewButton.onclick=()=>{if(currentProject?.artifacts.length)opts.review();else showToast("Add a frame")};
       const group=document.createElement("div");
       group.className="sc-review-menu";
 
-      reviewButton.textContent="Сравнить";
-      themePicker.setAttribute("aria-label","Оформление холста");
-      themePicker.add(new Option("Оригинал",""));
+      reviewButton.textContent="Compare";
+      themePicker.setAttribute("aria-label","Canvas theme");
+      themePicker.add(new Option("Original",""));
       for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
-      themePicker.add(new Option("Темы рядом…","compare"));
+      themePicker.add(new Option("Themes…","compare"));
       let lastTheme="";
       themePicker.onfocus=()=>lastTheme=themePicker.value;
       themePicker.onchange=()=>{
         if(themePicker.value==="compare"){
           themePicker.value=lastTheme;
           if(currentProject?.artifacts.length)opts.review({mode:"themes",artifact:Number(selectedId)||undefined});
-          else showToast("Добавьте экран");
+          else showToast("Add a frame");
           return;
         }
         lastTheme=themePicker.value;
@@ -2257,7 +2248,7 @@
 
       var pct = Math.round(z * 100);
       zoomBtn.textContent = pct + "%";
-      zoomBtn.setAttribute("aria-label", "Масштаб " + pct + "%, нажмите для сброса вида");
+      zoomBtn.setAttribute("aria-label", "Zoom " + pct + "%, click to reset view");
       zoomOutBtn.disabled = z <= MIN_ZOOM + 0.0001;
       zoomInBtn.disabled = z >= MAX_ZOOM - 0.0001;
 
@@ -2343,7 +2334,7 @@
       var cy = rect.top + rect.height / 2;
       var next = clamp(view.zoom * factor, MIN_ZOOM, MAX_ZOOM);
       zoomAt(cx, cy, next, true);
-      announce("Масштаб " + Math.round(next * 100) + "%");
+      announce("Zoom " + Math.round(next * 100) + "%");
     }
 
     function computeBounds() {
@@ -2424,7 +2415,7 @@
       }
 
       animateTo(targetX, targetY, targetZoom, animate);
-      announce("Вид сброшен: масштаб 100%");
+      announce("View reset: zoom 100%");
     }
 
     function applyFrameGeometry(rec, layout) {
@@ -2446,15 +2437,15 @@
     }
 
     function updateFrameAriaLabel(rec) {
-      var parts = [rec.title || "Без названия"];
+      var parts = [rec.title || "Untitled"];
       var kindText = formatKind(rec.kind);
       if (kindText) parts.push(kindText);
       var verText = formatVersionCount(rec.versions);
       var status = rec.versions?.at(-1)?.status;
-      if (status) verText = ({draft:"Черновик",review:"На проверке",approved:"Согласовано",implemented:"Реализовано"})[status] || verText;
+      if (status) verText = ({draft:"Draft",review:"In review",approved:"Approved",implemented:"Implemented"})[status] || verText;
       if (verText) parts.push(verText);
-      parts.push(rec.layout.w + " на " + rec.layout.h);
-      if (selectedIds.has(rec.id)) parts.push("выбран");
+      parts.push(rec.layout.w + " by " + rec.layout.h);
+      if (selectedIds.has(rec.id)) parts.push("selected");
       rec.el.setAttribute("aria-label", parts.join(", "));
     }
 
@@ -2540,7 +2531,7 @@
 
       if (optionsSel && optionsSel.announce) {
         if (selectedIds.size === 1 && selectedId && frames.has(selectedId)) {
-          announce("Выбран фрейм: " + (frames.get(selectedId).title || "Без названия"));
+          announce("Selected frame: " + (frames.get(selectedId).title || "Untitled"));
         } else if (selectedIds.size > 1) {
           announce(formatSelectedCount(selectedIds.size));
         }
@@ -2648,8 +2639,8 @@
       } catch (err) {
         st.inFlightCount = Math.max(0, st.inFlightCount - 1);
         st.hasInFlightSave = st.inFlightCount > 0;
-        console.error("StudioCanvas: ошибка сохранения пометок", err);
-        showToast("Не удалось сохранить пометки");
+        console.error("StudioCanvas: annotation save error", err);
+        showToast("Could not save annotations");
         return;
       }
 
@@ -2661,8 +2652,8 @@
         .catch(function (err) {
           st.inFlightCount = Math.max(0, st.inFlightCount - 1);
           st.hasInFlightSave = st.inFlightCount > 0;
-          console.error("StudioCanvas: ошибка сохранения пометок", err);
-          showToast("Не удалось сохранить пометки");
+          console.error("StudioCanvas: annotation save error", err);
+          showToast("Could not save annotations");
         });
     }
 
@@ -2700,7 +2691,7 @@
       updateHistoryUI();
       updateContextBar();
       emitSaveMarks();
-      announce("Действие отменено");
+      announce("Action undone");
     }
 
     function redoMarks() {
@@ -2717,7 +2708,7 @@
       updateHistoryUI();
       updateContextBar();
       emitSaveMarks();
-      announce("Действие повторено");
+      announce("Action redone");
     }
 
     function syncProjectMarks(project, isFreshProject) {
@@ -2865,7 +2856,7 @@
       next.splice(idx, 1);
       selectedMarkId = null;
       commitMarks(next);
-      announce("Пометка удалена");
+      announce("Annotation deleted");
     }
 
     function setActiveMarkColor(color) {
@@ -2908,7 +2899,7 @@
       updateToolUI();
       if (optionsTool && optionsTool.announce) {
         var def = TOOL_DEFS.filter(function (t) { return t.id === toolId; })[0];
-        if (def) announce("Инструмент: " + def.label);
+        if (def) announce("Tool: " + def.label);
       }
     }
 
@@ -3191,7 +3182,7 @@
         note.styles = String(event.data.styles||"").slice(0,300);
         ceTitleText.title = note.styles;
         opts.selection?.(currentProjectId,{artifact:note.artifact,version:note.version,u:note.u,v:note.v,element:note.element,styles:note.styles});
-        ceTitleText.textContent = note.element.slice(0,38) || "Комментарий";
+        ceTitleText.textContent = note.element.slice(0,38) || "Comment";
       };
       iframe.contentWindow.postMessage({inspect:true,u:note.u,v:note.v},"*",[channel.port2]);
     }
@@ -3239,7 +3230,7 @@
         var text = typeof m.text === "string" ? m.text.trim() : "";
         pin.setAttribute(
           "aria-label",
-          "Комментарий " + num + (text ? ": " + text : " (пустой)")
+          "Comment " + num + (text ? ": " + text : " (empty)")
         );
 
         var dot = document.createElement("span");
@@ -3351,7 +3342,7 @@
 
       var num = getCommentNumber(markId);
       ceTitleText.title=m.styles||"";
-      ceTitleText.textContent = "Комментарий #" + num;
+      ceTitleText.textContent = "Comment #" + num;
       ceSwatch.style.background = editingComment.origColor;
       ceTextarea.value = editingComment.origText;
       ceDeleteBtn.hidden = !!isNew;
@@ -3427,7 +3418,7 @@
         updateHistoryUI();
         updateContextBar();
         emitSaveMarks();
-        announce("Комментарий добавлен");
+        announce("Comment added");
         return;
       }
 
@@ -3436,7 +3427,7 @@
         next[idx].text = text;
         next[idx].resolved = false;
         commitMarks(next);
-        announce("Комментарий сохранён");
+        announce("Comment saved");
         return;
       }
 
@@ -3458,8 +3449,8 @@
         result = saveFn(pid, artifactId, savedLayout);
       } catch (err) {
         pendingLayouts.delete(aid);
-        console.error("StudioCanvas: ошибка сохранения layout", err);
-        showToast("Не удалось сохранить расположение фрейма");
+        console.error("StudioCanvas: save error layout", err);
+        showToast("Could not save frame position");
         return;
       }
 
@@ -3475,8 +3466,8 @@
           if (pending && layoutsEqual(pending, savedLayout)) {
             pendingLayouts.delete(aid);
           }
-          console.error("StudioCanvas: ошибка сохранения layout", err);
-          showToast("Не удалось сохранить расположение фрейма");
+          console.error("StudioCanvas: save error layout", err);
+          showToast("Could not save frame position");
         });
     }
 
@@ -3507,7 +3498,7 @@
       if (!previewFn) {
         var none = document.createElement("div");
         none.className = "sc-frame-placeholder";
-        none.textContent = "Предпросмотр недоступен";
+        none.textContent = "Preview unavailable";
         rec.bodyEl.appendChild(none);
         return;
       }
@@ -3517,7 +3508,7 @@
         node = previewFn(artifact);
         if(themePicker.value)window.studioThemes?.apply(node,themePicker.value,currentProject,artifact.versions.at(-1)?.content);
       } catch (err) {
-        console.error("StudioCanvas: ошибка preview()", err);
+        console.error("StudioCanvas: error preview()", err);
       }
 
       if (node && node.nodeType === 1) {
@@ -3554,7 +3545,7 @@
       } else {
         var fallback = document.createElement("div");
         fallback.className = "sc-frame-placeholder";
-        fallback.textContent = "Нет предпросмотра";
+        fallback.textContent = "No preview";
         rec.bodyEl.appendChild(fallback);
       }
     }
@@ -3566,7 +3557,7 @@
       el.tabIndex = 0;
       el.dataset.artifactId = aid;
       el.setAttribute("role", "group");
-      el.setAttribute("aria-roledescription", "фрейм");
+      el.setAttribute("aria-roledescription", "frame");
       el.setAttribute("aria-selected", "false");
 
       // Header (floating above frame, Figma-style)
@@ -3594,7 +3585,7 @@
       openBtn.className = "sc-frame-open";
       openBtn.appendChild(createSvg("<path d='M7 17L17 7M9 7h8v8'/>"));
       var openText = document.createElement("span");
-      openText.textContent = "Открыть";
+      openText.textContent = "Open";
       openBtn.appendChild(openText);
       openBtn.addEventListener("pointerdown", function (e) {
         e.stopPropagation();
@@ -3757,7 +3748,7 @@
     }
 
     function updateFrameMeta(rec, artifact) {
-      var title = artifact.title || "Без названия";
+      var title = artifact.title || "Untitled";
       rec.rawId = artifact.id;
       rec.title = title;
       rec.kind = artifact.kind || "";
@@ -3777,7 +3768,7 @@
 
       var verText = formatVersionCount(rec.versions);
       var status = rec.versions?.at(-1)?.status;
-      if (status) verText = ({draft:"Черновик",review:"На проверке",approved:"Согласовано",implemented:"Реализовано"})[status] || verText;
+      if (status) verText = ({draft:"Draft",review:"In review",approved:"Approved",implemented:"Implemented"})[status] || verText;
       if (verText) {
         rec.metaEl.textContent = verText;
         rec.metaEl.hidden = false;
@@ -3786,7 +3777,7 @@
         rec.metaEl.hidden = true;
       }
 
-      rec.openBtn.setAttribute("aria-label", "Открыть «" + title + "»");
+      rec.openBtn.setAttribute("aria-label", "Open «" + title + "»");
       updateFrameAriaLabel(rec);
     }
 
@@ -3955,9 +3946,9 @@
           selectedMarkId = state.draft.id;
           setSelectedSet([], null);
           commitMarks(nextArr);
-          if (state.mode === "draw-arrow") announce("Стрелка добавлена");
-          if (state.mode === "draw-rect") announce("Выделение добавлено");
-          if (state.mode === "draw-freehand") announce("Рисунок добавлен");
+          if (state.mode === "draw-arrow") announce("Arrow added");
+          if (state.mode === "draw-rect") announce("Highlight added");
+          if (state.mode === "draw-freehand") announce("Drawing added");
         }
       } else if (state.mode === "drag-mark" || state.mode === "resize-arrow" || state.mode === "resize-rect") {
         if (cancelled) {
@@ -4901,7 +4892,7 @@
 
     function onFit() {
       fitAll(true);
-      announce("Все фреймы вмещены в экран");
+      announce("All frames fit in view");
     }
 
     function onCreate() {
@@ -5096,7 +5087,7 @@
       // Update project HUD
       if (nextProject && (nextProject.name || artifacts.length > 0)) {
         projectHud.hidden = false;
-        projectNameEl.textContent = nextProject.name || "Проект";
+        projectNameEl.textContent = nextProject.name || "Project";
         projectCountEl.textContent = formatFrameCount(artifacts.length);
       } else {
         projectHud.hidden = true;

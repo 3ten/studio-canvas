@@ -21,7 +21,7 @@ module.exports=async function testBridge(request,call){
  button.onclick();
  assert.equal(mode.params.mode,'fullscreen');
  notify({id:mode.id,result:{mode:'fullscreen'}});
- assert.equal(button.textContent,'Свернуть');
+ assert.equal(button.textContent,'Collapse');
  button.onclick();
  assert.equal(mode.params.mode,'inline');
  notify({id:mode.id,result:{mode:'inline'}});

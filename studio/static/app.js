@@ -1042,7 +1042,7 @@ ${String(svgMarkup ?? '')}
     {
       const compare=document.createElement('button');
       compare.className='btn btn-ghost btn-xs';
-      compare.textContent='Сравнить';
+      compare.textContent='Compare';
       compare.onclick=()=>openReview({artifact:artifact.id,right:ver.id});
       actions.append(compare);
     }
@@ -1152,8 +1152,8 @@ ${String(svgMarkup ?? '')}
   upload.multiple = true;
   const uploadBtn = document.createElement('button');
   uploadBtn.className = 'btn btn-secondary btn-sm';
-  uploadBtn.textContent = '＋ Скриншот';
-  uploadBtn.title = 'PNG, JPEG или WebP до 8 МБ · можно вставить из буфера';
+  uploadBtn.textContent = '＋ Screenshot';
+  uploadBtn.title = 'PNG, JPEG or WebP up to 8 MB · paste from clipboard';
   uploadBtn.onclick = () => upload.click();
   canvasButton.before(uploadBtn);
   async function importScreens(files) {
@@ -1162,14 +1162,14 @@ ${String(svgMarkup ?? '')}
     try {
       for (const file of Array.from(files)) {
         if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 8388608)
-          throw new Error('Выберите PNG, JPEG или WebP до 8 МБ');
+          throw new Error('Choose a PNG, JPEG or WebP up to 8 MB');
         const image = await new Promise((resolve,reject) => {
           const reader = new FileReader();
           reader.onerror = reject;
           reader.onload = () => resolve(reader.result.split(',')[1]);
           reader.readAsDataURL(file);
         });
-        await apiPost('/api/screenshot', {project:project.id, title:file.name.slice(0,120) || 'Скриншот',image});
+        await apiPost('/api/screenshot', {project:project.id, title:file.name.slice(0,120) || 'Screenshot',image});
       }
     } catch (err) {
       showToast(err.message, 'error');
@@ -1188,13 +1188,13 @@ ${String(svgMarkup ?? '')}
     if(!Array.isArray(data?.comments)||!data.comments.length||!Number.isInteger(data.canvas))return;
     e.preventDefault();
     const project=getActiveProject();
-    if(data.canvas!==project?.id)return showToast('Замечания относятся к другому холсту','error');
-    if(!confirm('Добавить замечания ('+data.comments.length+') в «'+project.name+'»?'))return;
+    if(data.canvas!==project?.id)return showToast('Feedback belongs to a different canvas','error');
+    if(!confirm('Add comments ('+data.comments.length+') to «'+project.name+'»?'))return;
     try{
       await Promise.all(markQueues.values());
       const ops=data.comments.map(c=>({id:c.id,before:null,after:c}));
       await apiPost('/api/comment-patch',{project:project.id,ops});
-      await refreshState();showToast('Замечания сохранены');
+      await refreshState();showToast('Feedback saved');
     }catch(error){showToast(error.message,'error')}
   });
   document.addEventListener('paste', e => {

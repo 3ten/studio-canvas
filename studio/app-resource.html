@@ -11,7 +11,7 @@ function resize(mode){
  fullscreen=mode==='fullscreen';
  expanded=mode==='expanded';
  frame.style.height=fullscreen?'calc(100dvh - 36px)':expanded?'980px':'590px';
- toggle.textContent=fullscreen||expanded?'Свернуть':'Развернуть';
+ toggle.textContent=fullscreen||expanded?'Collapse':'Expand';
  if(!fullscreen)send({method:'ui/notifications/size-changed',params:{height:expanded?1020:630}});
 }
 function switchMode(){
@@ -31,7 +31,7 @@ function finish(id,result){
    if(result&&!result.isError)state=JSON.parse(result.content[0].text);
    if(!Number.isInteger(state?.revision)||!Array.isArray(state.comments))throw Error();
  }catch{
-   state={error:result?.isError?result.content?.[0]?.text||'Ошибка MCP':'Нет подтверждения от T3. Скопируйте замечания'};
+   state={error:result?.isError?result.content?.[0]?.text||'Error MCP':'No confirmation from T3. Copy feedback'};
  }
  frame.contentWindow.postMessage({studio:'state',...state,ack:request.ack},'*');
 }

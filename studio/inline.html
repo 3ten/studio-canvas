@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8">
+<!doctype html><html lang="en"><meta charset="utf-8">
 <style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);--bg-ivory:#f6f2ea;--ink:#1f1d1a;color-scheme:light}
 dialog{background:var(--card);color:var(--foreground);width:90%;border:1px solid var(--border);border-radius:var(--radius)}
 dialog iframe{width:100%;height:405px;border:none;background:white}dialog button{float:right;margin-bottom:8px}pre{white-space:pre-wrap;padding:16px}
@@ -20,11 +20,11 @@ html.embedded #studio-stage #board{height:auto}
 </style>
 <div id="studio-stage"><div id="board"></div></div>
 <div id="studio-footer" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;font-size:12px">
-<label style="cursor:pointer;border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px">＋ Скриншот<input hidden multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
-<label id="batch-label" hidden><input type="checkbox" id="batch"> Отправить вместе</label>
+<label style="cursor:pointer;border:1px solid var(--border);border-radius:var(--radius);padding:5px 9px">＋ Screenshot<input hidden multiple type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label id="batch-label" hidden><input type="checkbox" id="batch"> Send together</label>
 <button id="submit-comments" hidden></button>
-<button id="feedback" type="button">Замечания</button>
-<span id="status" role="status">Автономный просмотр · без записи в проект</span></div><dialog><button>Закрыть</button><section></section></dialog>
+<button id="feedback" type="button">Feedback</button>
+<span id="status" role="status">Offline preview · changes stay here</span></div><dialog><button>Close</button><section></section></dialog>
 <script>@@CANVAS@@
 const project=@@PROJECT@@;
 let sync;
@@ -38,14 +38,14 @@ const initialComments=new Set((project.marks||[]).map(m=>m.id));
 document.getElementById('feedback').onclick=()=>{
  const comments=(project.marks||[]).filter(m=>m.type==='comment'&&!initialComments.has(m.id)&&m.text);
  const label=document.getElementById('status');
- if(!comments.length){label.textContent='Новых замечаний нет';return}
+ if(!comments.length){label.textContent='No new comments';return}
  let text=document.getElementById('notes');
  if(!text){text=document.createElement('textarea');text.id='notes';text.style.cssText='position:absolute;bottom:60px;left:5%;width:90%;height:100px;z-index:100';document.body.append(text)}
  text.value=JSON.stringify({canvas:project.id,revision:project.revision,comments});
  text.focus();text.select();
  let copied=false;
  try{copied=document.execCommand('copy')}catch{}
- label.textContent=copied?'Скопировано · вставьте на основной холст или в чат':'Скопируйте выделенный текст и вставьте на основной холст или в чат';
+ label.textContent=copied?'Copied · paste on the main canvas or in chat':'Copy the selected text and paste on the main canvas or in chat';
  if(copied)text.remove();
  text.onblur=()=>text.remove();
 };
@@ -72,8 +72,8 @@ const board=window.StudioCanvas(document.getElementById('board'),{
     const before=project.marks;project.marks=marks;
     if(sync)sync(before,marks);
     else if(window.studioCommentChanges(before,marks).length){
-      document.getElementById('status').textContent='Не записано в проект · скопируйте замечания';
-      document.getElementById('feedback').textContent='Копировать замечания';
+      document.getElementById('status').textContent='Not saved to project · copy feedback';
+      document.getElementById('feedback').textContent='Copy feedback';
     }
   },
   open(id){
@@ -84,7 +84,7 @@ const board=window.StudioCanvas(document.getElementById('board'),{
 board.update(project);
 if(project.live)startSync();
 function startSync(){
- document.getElementById('feedback').textContent='Копировать замечания';
+ document.getElementById('feedback').textContent='Copy feedback';
  const toggle=document.getElementById('batch'),submit=document.getElementById('submit-comments');
  if(project.live.bridge||project.live.fallback){
    document.getElementById('batch-label').hidden=false;
@@ -99,7 +99,7 @@ function startSync(){
    toggle.disabled=busy||!!count;
    submit.hidden=!count||(!batch&&!blocked);
    submit.disabled=busy;
-   submit.textContent=(blocked?'Повторить':'Отправить')+' ('+count+')';
+   submit.textContent=(blocked?'Retry':'Send')+' ('+count+')';
  });
 }
 if(project.comparison)window.studioReview(project,preview);
@@ -108,14 +108,14 @@ const root=document.getElementById('board');
 async function importShots(files){
   for(const file of Array.from(files)){
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8388608){
-      document.getElementById('status').textContent='Нужен PNG, JPEG или WebP до 8 МБ';
+      document.getElementById('status').textContent='Use PNG, JPEG or WebP up to 8 MB';
       continue;
     }
     const reader=new FileReader();
     reader.onload=()=>{
       const id=project.artifacts.reduce((n,a)=>Math.max(n,a.id),0)+1;
       const content='<style>html,body{height:100%;margin:0}img{width:100%;height:100%;object-fit:contain}</style><img src="'+reader.result+'">';
-      project.artifacts.push({id,title:file.name||'Скриншот',kind:'html',versions:[{id,content}]});
+      project.artifacts.push({id,title:file.name||'Screenshot',kind:'html',versions:[{id,content}]});
       board.update(project,id);
     };
     reader.readAsDataURL(file);
