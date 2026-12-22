@@ -32,7 +32,7 @@
 <div class="prompt">Can you simplify the calendar and make the main action clearer?</div>
 <div class="reply"><b aria-hidden="true">&lt;/&gt;</b> I put both versions side by side. Try the slider or compare the new design in three themes.</div>
 <div class="actions"><button data-mode="board">Canvas</button><button data-mode="wipe">Before / after</button><button data-mode="themes">Themes</button><button id="restart">↻ Reset</button></div>
-<iframe id="sample" title="Interactive Forma calendar design review" sandbox="allow-scripts" src="./demo.html"></iframe>
+<iframe id="sample" title="Interactive Forma calendar design review" sandbox="allow-scripts" src="./demo.html?v=fd2bc9cbdd"></iframe>
 <aside>Simulated chat · No agent connected. Comments stay in this tab until reset or reload.</aside>
 </div>
 <script>
@@ -40,7 +40,7 @@ const sample=document.getElementById('sample');
 for(const button of document.querySelectorAll('[data-mode]')){
  button.onclick=()=>sample.contentWindow.postMessage(button.dataset.mode,'*');
 }
-document.getElementById('restart').onclick=()=>{sample.src='./demo.html'};
+document.getElementById('restart').onclick=()=>{sample.src='./demo.html?v=fd2bc9cbdd'};
 </script>
 </section>
 <section id="install"><small>04 / Quick start</small><p><a href="#demo">Try the interactive chat demo before installing ↑</a></p><h2>Start in your project folder.</h2><p>Requires Node.js 18+, npm and Git. The installer downloads a verified binary and updates detected MCP client configurations. Add <code>--dry-run</code> to preview changes.</p>

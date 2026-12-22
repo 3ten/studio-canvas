@@ -134,9 +134,10 @@
   dialog.rv .rv-top .rv-versions select:hover{background-color:#f5efe7}
   dialog.rv .rv-top .rv-versions button{flex:none}
   .rv .rv-modes{display:flex;flex:none;background:#f3eee6;border-radius:10px;padding:3px;gap:1px}
-  dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{display:grid;place-items:center;padding:0;width:34px;height:30px;min-height:0;background:transparent;color:#70695f}
+  dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{display:grid;place-items:center;padding:0;width:36px;height:32px;min-height:0;background:transparent;color:#70695f}
+  .rv .rv-modes svg{display:block;flex:none}
   dialog.rv .rv-modes button:hover{background:#eae2d7}
-  dialog.rv .rv-modes button[aria-pressed=true]{background:#fff;color:#b24524;box-shadow:0 1px 3px #4d301a24}
+  dialog.rv .rv-modes button[aria-pressed=true]{background:#fff;color:#a93e20;box-shadow:0 1px 3px #4d301a24}
   dialog.rv .rv-palette{margin:7px auto 3px;border-radius:15px;flex-wrap:wrap;justify-content:center}
   dialog.rv .rv-palette .rv-count:empty{display:none}
   dialog.rv .rv-palette .rv-count{margin:0 6px}
@@ -326,19 +327,22 @@
     modePicker.hidden=true;
     const switcher=el(bar,'div','rv-modes');
     switcher.setAttribute('role','group');switcher.setAttribute('aria-label','View mode');
-    const paths={
-      play:'M6 5.7a1.6 1.6 0 0 1 2.4-1.4l11 6.3a1.6 1.6 0 0 1 0 2.8l-11 6.3A1.6 1.6 0 0 1 6 18.3Z',
-      side:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM12 4v16',
-      wipe:'M12 2v20M7 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2m10-14h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M7 10v4m10-4v4',
-      themes:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3a9 9 0 0 1 0 18Z',
-      diff:'M14 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2ZM10 10h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2Z',
-      swap:'M3 8h17l-4-4M21 16H4l4 4',
-      close:'M6 6l12 12M18 6 6 18',minus:'M5 12h14',plus:'M5 12h14M12 5v14'
+    // Lucide 0.468.0, ISC/MIT. See THIRD_PARTY_NOTICES.txt.
+    const icons={
+      play:'<polygon points="6 3 20 12 6 21 6 3" />',
+      side:'<path d="M2 3v18" /> <rect width="12" height="18" x="6" y="3" rx="2" /> <path d="M22 3v18" />',
+      wipe:'<path d="M8 19H5c-1 0-2-1-2-2V7c0-1 1-2 2-2h3" /> <path d="M16 5h3c1 0 2 1 2 2v10c0 1-1 2-2 2h-3" /> <line x1="12" x2="12" y1="4" y2="20" />',
+      themes:'<path d="M11 17a4 4 0 0 1-8 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2Z" /> <path d="M16.7 13H19a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7" /> <path d="M 7 17h.01" /> <path d="m11 8 2.3-2.3a2.4 2.4 0 0 1 3.404.004L18.6 7.6a2.4 2.4 0 0 1 .026 3.434L9.9 19.8" />',
+      diff:'<circle cx="9" cy="9" r="7" /> <circle cx="15" cy="15" r="7" />',
+      swap:'<path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" />',
+      close:'<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
+      minus:'<path d="M5 12h14" />',
+      plus:'<path d="M5 12h14" /> <path d="M12 5v14" />'
     };
     function glyph(btn,id,label){
       btn.title=label;btn.setAttribute('aria-label',label);
-      const fill=id==='themes'||id==='play'?'currentColor':'none';
-      btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="'+fill+'" fill-rule="evenodd" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
+      const size=btn.parentNode===switcher?20:16;
+      btn.innerHTML='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[id]+'</svg>';
       return btn;
     }
     const modeButtons=modes.map(([id,text])=>{
