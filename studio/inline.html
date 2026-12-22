@@ -1,9 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
 <style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);--bg-ivory:#f6f2ea;--ink:#1f1d1a;color-scheme:light}
-dialog{background:var(--card);color:var(--foreground);width:90%;border:1px solid var(--border);border-radius:var(--radius)}
-dialog iframe{width:100%;height:405px;border:none;background:white}dialog button{float:right;margin-bottom:8px}pre{white-space:pre-wrap;padding:16px}
-@media(max-width:480px){#board{height:450px}dialog iframe{height:350px}}
-@media(min-width:760px){#board{height:clamp(710px,72vw,1000px)}dialog iframe{height:clamp(600px,62vw,880px)}}
+pre{white-space:pre-wrap;padding:16px}
+@media(max-width:480px){#board{height:450px}}
+@media(min-width:760px){#board{height:clamp(710px,72vw,1000px)}}
 html{font:13px system-ui}body{margin:0}
 #board{border-radius:var(--radius,12px)}
 #studio-footer{font:12px system-ui;color:var(--foreground,#736b61)}
@@ -24,7 +23,7 @@ html.embedded #studio-stage #board{height:auto}
 <label id="batch-label" hidden><input type="checkbox" id="batch"> Send together</label>
 <button id="submit-comments" hidden></button>
 <button id="feedback" type="button">Feedback</button>
-<span id="status" role="status">Offline preview · changes stay here</span></div><dialog><button>Close</button><section></section></dialog>
+<span id="status" role="status">Offline preview · changes stay here</span></div>
 <script>@@CANVAS@@
 const project=@@PROJECT@@;
 let sync;
@@ -49,9 +48,6 @@ document.getElementById('feedback').onclick=()=>{
  if(copied)text.remove();
  text.onblur=()=>text.remove();
 };
-const dialog=document.querySelector('dialog');
-dialog.querySelector('button').onclick=()=>dialog.close();
-dialog.onclose=()=>dialog.querySelector('section').replaceChildren();
 function preview(a){
   const source=a.versions[a.versions.length-1].content;
   if(!['html','svg','htm'].includes(a.kind)){
@@ -77,8 +73,8 @@ const board=window.StudioCanvas(document.getElementById('board'),{
     }
   },
   open(id){
-    dialog.querySelector('section').replaceChildren(preview(project.artifacts.find(a=>a.id===Number(id))));
-    dialog.showModal();
+    const artifact=project.artifacts.find(a=>a.id===Number(id));
+    if(artifact)window.studioReview(project,preview,{proto:true,artifact:artifact.id,right:artifact.versions.at(-1).id});
   }
 });
 board.update(project);
