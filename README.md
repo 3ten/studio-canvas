@@ -1,8 +1,20 @@
-# Studio Canvas · Мастерская
+# Studio Canvas
 
-Local infinite canvas for HTML prototypes, screenshots and feedback. Includes a Go web server, embedded UI, SQLite and a project-scoped MCP server. No Python, Go toolchain or global npm install required.
+**Review interfaces with your coding agent on a shared infinite canvas.**
 
-[Русская инструкция](studio/INSTALL.md) · [Downloads](https://github.com/3ten/studio-canvas/releases/latest)
+Pin a comment to a screen, compare revisions and try multiple themes on one HTML layout. Runs locally with Go, SQLite and MCP. Works with T3 Code through MCP Apps. Independent project, released under MIT.
+
+[Watch the theme demo](docs/themes.mp4) · [Watch the feedback demo](docs/feedback.mp4) · [Downloads](https://github.com/3ten/studio-canvas/releases/latest) · [Русская инструкция](studio/INSTALL.md)
+
+![A single Forma calendar switching between themes and showing three variations together](docs/themes.gif)
+
+> **Early project.** Expect bugs and unfinished interactions. The interface is currently in Russian. Both 10-second videos are edited UI walkthroughs with sample data. They show the interaction, not network sync.
+
+| What you do | What the agent gets |
+| --- | --- |
+| Click a button and leave a comment | Frame, version, position and available HTML element details |
+| Compare an approved version with an implementation | Version IDs, review status and source references |
+| Switch themes side by side | One HTML source with shared design tokens |
 
 ## Install in one command
 
@@ -77,3 +89,10 @@ Use canvas_view in T3 for live review. Local MCP Apps try a board-specific loopb
 Save a project backup to a synced Google Drive folder or set STUDIO_GOOGLE_CLIENT_ID for browser OAuth with drive.file. Each restore creates a separate project. Backups include full history and source paths.
 
 For one team per server run `docker compose up -d --build`, then `docker compose exec canvas studio invite editor` or `invite viewer`. The default bind is loopback. For remote use configure STUDIO_TEAM_ORIGIN with an HTTPS origin and reverse proxy preserving Host and WebSocket upgrades. All members share all team projects. Back up the dedicated SQLite volume. Invitations expire after 24 hours. Revoke a member with `docker compose exec canvas studio revoke username`. Agent keys issued by `docker compose exec canvas studio agent-key label` have editor access for 30 days. Set STUDIO_TEAM_URL and STUDIO_TEAM_KEY on the MCP client. Use revoke-keys to invalidate agent keys and comment grants. Server-side filesystem tools are disabled for remote agents.
+
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. [Open an issue](https://github.com/3ten/studio-canvas/issues) with your client, operating system, reproduction steps and expected behavior. Please remove private screenshots, session URLs and credentials.
+
+For a pull request, keep the change focused and explain how you tested it. Include a short recording for interaction changes. Run `go test ./...`, `node themes.test.cjs` and `node setup.test.cjs` in sequence. For bridge changes, build the native binary and run `node smoke.test.cjs <binary-path>` with matching checksums.
