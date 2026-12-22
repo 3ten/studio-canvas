@@ -4,18 +4,48 @@
 <meta name="description" content="Review HTML prototypes and screenshots on a local canvas. Pin feedback to a frame, then let your coding agent read it through MCP.">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#24221e;background:#faf9f5;font:16px/1.55 system-ui,sans-serif}main{width:min(1120px,92%);margin:auto}nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav,footer{padding:24px 0;border-bottom:1px solid #dcdad3}nav b{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.7px}svg{width:32px;height:32px}a{color:inherit;text-underline-offset:4px}nav a,.button{text-decoration:none;font-weight:600;font-size:14px}a:hover{color:#ab4228}header{text-align:center;padding:72px 0 42px}h1,h2{font:normal clamp(44px,7vw,88px)/1.01 Georgia,serif;letter-spacing:-.055em;margin:20px auto}em,small{color:#ab4228}small{font:600 12px monospace;letter-spacing:.11em;text-transform:uppercase}p{color:#605e57;max-width:620px}header p{margin:24px auto 30px;font-size:clamp(16px,2vw,20px)}.button,button{display:inline-block;padding:13px 20px;background:#282722;border:0;border-radius:10px;color:white;cursor:pointer}.button:hover,button:hover{background:#a03d23;color:white}.stage{padding:clamp(10px,3vw,38px);background:radial-gradient(#d2c5b6 1px,transparent 1px) 0 0/16px 16px,#eee7db;border-radius:20px}video{display:block;width:100%;border-radius:12px;box-shadow:0 10px 24px #44341d17;background:#eee7db}section{padding:55px 0;border-bottom:1px solid #dcdad3}h2{font-size:clamp(36px,4.6vw,56px);margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1.5fr;gap:5%;align-items:center}code{overflow-wrap:anywhere;font-size:14px}.command{background:#eeebe4;padding:12px 16px;border-radius:14px}footer{font-size:14px;border:0}button{font-weight:600} @media(max-width:720px){.grid{display:block}header{padding:45px 0 30px}section{padding:32px 0}.grid video{margin-top:24px}nav a{font-size:13px}}
+
+.chat{padding:clamp(10px,2.4vw,25px);background:#fff;border:1px solid #e4ded3;border-radius:20px;box-shadow:0 12px 40px #51442e0a;max-width:950px;margin:26px auto 0}
+.prompt{background:#f1eee8;margin:0 0 20px auto;padding:10px 16px;width:fit-content;border-radius:17px 17px 3px 17px;font-size:15px;max-width:90%}
+.reply{display:flex;align-items:center;gap:10px;font-size:15px}
+.reply b{font:600 13px monospace;border-radius:9px;color:#a34124;background:#f8e6db;padding:6px;flex-shrink:0}
+.chat iframe{display:block;width:100%;height:clamp(455px,59vw,640px);border:1px solid #e6dfd5;border-radius:14px;box-sizing:border-box}
+.actions{display:flex;align-items:center;gap:5px;margin:15px 0 10px;flex-wrap:wrap}
+.actions button{background:#f4f1eb;color:#39342e;padding:8px 12px;font:550 13px system-ui}
+.actions button:hover{background:#f6ded2;color:#933919}
+.actions button:last-child{margin-left:auto;background:transparent}
+.chat aside{color:#736d64;font-size:13px;margin:12px 3px 0}
+@media(max-width:540px){.actions button{padding:8px 6px;font-size:12px}.chat{padding:9px}.reply,.prompt{font-size:14px}}
 </style></head>
 <body><main>
-<nav><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#b84a29"/><path d="M7 23V9l9 9 9-9v14" fill="none" stroke="#fff9ee" stroke-width="3" stroke-linejoin="round"/></svg>Studio Canvas</b><div class="row"><a href="#install">Install</a><a href="https://github.com/3ten/studio-canvas">GitHub ↗</a></div></nav>
+<nav><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#b84a29"/><path d="M7 23V9l9 9 9-9v14" fill="none" stroke="#fff9ee" stroke-width="3" stroke-linejoin="round"/></svg>Studio Canvas</b><div class="row"><a href="#demo">Demo</a><a href="#install">Install</a><a href="https://github.com/3ten/studio-canvas">GitHub ↗</a></div></nav>
 <header><small>Early access · Open source · MIT</small><h1>Show your agent<br><em>exactly where.</em></h1>
 <p>Pin feedback to a screen, compare revisions and explore themes on one infinite canvas. Your coding agent can read the notes through MCP.</p>
-<a class="button" href="#install">Get started locally ↓</a></header>
+<a class="button" href="#demo">Try the canvas ↓</a></header>
 <div class="stage" id="themes"><video aria-label="Switch themes and compare three views of the same calendar" poster="compare.png" controls muted playsinline preload="none" src="themes.mp4"></video></div>
 <section class="grid"><div><small>01 / Appearance</small><h2>One layout.<br>Three themes.</h2></div><div><p>Use Studio CSS variables in an HTML frame to see the same version in light, green and black side by side. Pan and zoom together. Screenshots keep their original colors.</p><a href="themes.mp4">Watch the theme demo · 10s</a></div></section>
 <section class="grid" id="feedback"><div><small>02 / Feedback</small><h2>Point to the button.</h2><p>Click a frame to leave a note. In a connected session your agent can retrieve the frame, version and coordinates with <code>canvas_get_feedback</code>.</p><a href="feedback.mp4">Watch the comment demo · 10s</a></div><video aria-label="Attach a keyboard shortcut suggestion to the New event button" controls muted playsinline preload="metadata" src="feedback.mp4"></video></section>
-<section id="install"><small>03 / Quick start</small><h2>Start in your project folder.</h2><p>Requires Node.js 18+, npm and Git. The installer downloads a verified binary and updates detected MCP client configurations. Add <code>--dry-run</code> to preview changes.</p>
+<section id="demo">
+<small>03 / Interactive demo</small><h2>Try it inside a chat.</h2>
+<p>This sample conversation contains a working Studio Canvas. Click a frame to pin a comment, drag to pan, or pick a comparison below.</p>
+<div class="chat">
+<div class="prompt">Can you simplify the calendar and make the main action clearer?</div>
+<div class="reply"><b aria-hidden="true">&lt;/&gt;</b> I put both versions side by side. Try the slider or compare the new design in three themes.</div>
+<div class="actions"><button data-mode="board">Canvas</button><button data-mode="wipe">Before / after</button><button data-mode="themes">Themes</button><button id="restart">↻ Reset</button></div>
+<iframe id="sample" title="Interactive Forma calendar design review" sandbox="allow-scripts" src="./demo.html"></iframe>
+<aside>Simulated chat · No agent connected. Comments stay in this tab until reset or reload.</aside>
+</div>
+<script>
+const sample=document.getElementById('sample');
+for(const button of document.querySelectorAll('[data-mode]')){
+ button.onclick=()=>sample.contentWindow.postMessage(button.dataset.mode,'*');
+}
+document.getElementById('restart').onclick=()=>{sample.src='./demo.html'};
+</script>
+</section>
+<section id="install"><small>04 / Quick start</small><p><a href="#demo">Try the interactive chat demo before installing ↑</a></p><h2>Start in your project folder.</h2><p>Requires Node.js 18+, npm and Git. The installer downloads a verified binary and updates detected MCP client configurations. Add <code>--dry-run</code> to preview changes.</p>
 <div class="command row"><code id="cmd">npx --yes github:3ten/studio-canvas init</code><button onclick="navigator.clipboard.writeText(document.getElementById('cmd').textContent).then(()=>this.textContent='Copied',()=>this.textContent='Select command manually')">Copy command</button></div>
 <p>T3 Code uses separate project registration. Follow the <a href="https://github.com/3ten/studio-canvas#agents-and-cli">setup guide</a>, then ask your agent to open <code>canvas_view</code>.</p></section>
-<section><small>Community</small><h2>Help shape the next version.</h2><p>This is an early independent project. Expect rough edges. The interface is currently in Russian. The videos are edited walkthroughs of the UI using sample data. They do not demonstrate network sync.</p><div class="row"><a href="https://github.com/3ten/studio-canvas/issues">Report a bug or suggest an idea ↗</a><a href="https://github.com/3ten/studio-canvas#contributing">Contribute a pull request ↗</a></div></section>
+<section><small>Community</small><h2>Help shape the next version.</h2><p>This is an early independent project. Expect rough edges. The interactive demo is in English. Earlier recordings show the Russian UI. The videos are edited walkthroughs of the UI using sample data. They do not demonstrate network sync.</p><div class="row"><a href="https://github.com/3ten/studio-canvas/issues">Report a bug or suggest an idea ↗</a><a href="https://github.com/3ten/studio-canvas#contributing">Contribute a pull request ↗</a></div></section>
 <footer>Studio Canvas · Independent project, unaffiliated with T3 Tools, Inc.<a href="https://github.com/3ten/studio-canvas/releases">Downloads ↗</a></footer>
 </main></body></html>

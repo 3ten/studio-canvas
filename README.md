@@ -4,11 +4,11 @@
 
 Pin a comment to a screen, compare revisions and try multiple themes on one HTML layout. Runs locally with Go, SQLite and MCP. Works with T3 Code through MCP Apps. Independent project, released under MIT.
 
-[Watch the theme demo](docs/themes.mp4) · [Watch the feedback demo](docs/feedback.mp4) · [Downloads](https://github.com/3ten/studio-canvas/releases/latest) · [Русская инструкция](studio/INSTALL.md)
+[Try the interactive chat demo](https://3ten.github.io/studio-canvas/#demo) · [Watch the theme demo](docs/themes.mp4) · [Watch the feedback demo](docs/feedback.mp4) · [Downloads](https://github.com/3ten/studio-canvas/releases/latest) · [Русская инструкция](studio/INSTALL.md)
 
 ![A single Forma calendar switching between themes and showing three variations together](docs/themes.gif)
 
-> **Early project.** Expect bugs and unfinished interactions. The interface is currently in Russian. Both 10-second videos are edited UI walkthroughs with sample data. They show the interaction, not network sync.
+> **Early project.** Expect bugs and unfinished interactions. The live demo is in English. The videos show the earlier Russian UI. Both 10-second videos are edited UI walkthroughs with sample data. They show the interaction, not network sync.
 
 | What you do | What the agent gets |
 | --- | --- |
