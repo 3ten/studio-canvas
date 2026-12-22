@@ -2,6 +2,9 @@
   const css = document.createElement('style');
   css.textContent = `
   dialog.rv{position:fixed;inset:0;margin:auto;padding:0;width:min(1440px,97%);height:94%;max-height:94%;max-width:97%;border:1px solid #ccc6ba;border-radius:16px;background:#fcfaf6;color:#302d28;font:13px system-ui;overflow:hidden}
+  dialog.rv,.rv *{-webkit-user-select:none;user-select:none}
+  .rv iframe,.rv img{-webkit-user-drag:none}
+  .rv :is(input,textarea,[contenteditable=true]){-webkit-user-select:text;user-select:text}
   .rv [hidden]{display:none!important}
   .rv .rv-label{position:absolute;top:8px;left:8px;padding:4px 9px;border-radius:20px;box-shadow:0 1px 5px #0002;background:#fff;color:#302d28;pointer-events:none}
   .rv::backdrop{background:#17141188}
@@ -319,6 +322,7 @@
         const pane=el(stage,'div','rv-pane');
         const sheet=el(pane,'div','rv-sheet');
         const node=preview({...item.a,versions:[item.v]});
+        if(node.srcdoc)node.srcdoc+='<style>*{-webkit-user-select:none!important;user-select:none!important}input,textarea,[contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}img,a{-webkit-user-drag:none}</style>';
         if(isImage(item.v.content)){
           hint.textContent='Images keep their original colors. Themes require HTML.';
         }else applyTheme(node,name,project.tokens||{});
@@ -341,10 +345,18 @@
       }
       position();if(!panel.hidden)settings();
     }
-    stage.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002))};
+    let zoomFrame=null;
+    stage.ondragstart=stage.onselectstart=e=>e.preventDefault();
+    stage.onwheel=e=>{
+      e.preventDefault();
+      state.zoom=Math.min(12,Math.max(.25,state.zoom*Math.exp(-e.deltaY*.002)));
+      if(zoomFrame===null)zoomFrame=requestAnimationFrame(()=>{zoomFrame=null;position()});
+    };
     stage.onpointerdown=e=>{
       if(drag||e.target.closest('button'))return;
+      e.preventDefault();
       if(e.target===divider&&divider){
+        divider.focus?.({preventScroll:true});
         const bounds=stage.getBoundingClientRect();
         drag={id:e.pointerId,slider:true,x:e.clientX,start:state.split,w:bounds.width};
         stage.setPointerCapture(e.pointerId);
@@ -417,6 +429,7 @@
     const resize=new ResizeObserver(position);resize.observe(stage);
     if(inlineRoot)resize.observe(inlineRoot);
     dialog.onclose=()=>{
+      if(zoomFrame!==null){cancelAnimationFrame(zoomFrame);remember()}
       finishDrag();resize.disconnect();dialog.remove();
       if(board){board.inert=false;board.style.visibility='';if(navigator.userActivation?.isActive)board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
     };

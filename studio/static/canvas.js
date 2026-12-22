@@ -116,6 +116,9 @@
   ];
 
   var CSS_TEXT = [
+    ".sc-root * { -webkit-user-select:none; user-select:none; }",
+    ".sc-root :is(input,textarea,[contenteditable=true]) { -webkit-user-select:text; user-select:text; }",
+    ".sc-root iframe,.sc-root img { -webkit-user-drag:none; }",
     ".sc-root {",
     "  position: relative;",
     "  width: 100%;",
@@ -361,8 +364,7 @@
     "  box-shadow: 0 16px 38px rgba(31, 29, 26, 0.18), 0 2px 8px rgba(31, 29, 26, 0.08);",
     "  backdrop-filter: blur(14px);",
     "  -webkit-backdrop-filter: blur(14px);",
-    "  -webkit-user-select: text;",
-    "  user-select: text;",
+
     "}",
     ".sc-comment-editor-head {",
     "  display: flex;",
@@ -4654,8 +4656,13 @@
     }
 
     // Wheel zoom at pointer
+    var wheelFrame = null, wheelZoom, wheelX, wheelY;
+    function cancelWheel() {
+      if (wheelFrame !== null) cancelAnimationFrame(wheelFrame);
+      wheelFrame = null;
+    }
     function onWheel(e) {
-      if (destroyed || !isVisible()) return;
+      if (destroyed || (wheelFrame === null && !isVisible())) return;
       e.preventDefault();
       e.stopPropagation();
 
@@ -4675,7 +4682,13 @@
       var sensitivity = e.ctrlKey || e.metaKey ? 0.0085 : 0.0018;
       var exponent = clamp(-delta * sensitivity, -0.45, 0.45);
       var factor = Math.exp(exponent);
-      zoomAt(e.clientX, e.clientY, view.zoom * factor, false);
+      wheelX = e.clientX;
+      wheelY = e.clientY;
+      wheelZoom = clamp((wheelFrame === null ? view.zoom : wheelZoom) * factor, MIN_ZOOM, MAX_ZOOM);
+      if (wheelFrame === null) wheelFrame = requestAnimationFrame(function () {
+        wheelFrame = null;
+        zoomAt(wheelX, wheelY, wheelZoom, false);
+      });
     }
 
     // Viewport keyboard shortcuts
@@ -5023,6 +5036,7 @@
       var nextProject = project || null;
       var nextProjectId = nextProject && nextProject.id !== undefined ? String(nextProject.id) : null;
       var projectChanged = nextProjectId !== currentProjectId;
+      if (projectChanged) cancelWheel();
 
       if (projectChanged) {
         if (editingComment) closeCommentEditor(true);
@@ -5211,6 +5225,7 @@
       viewport.removeEventListener("pointermove", onPointerMove);
       viewport.removeEventListener("pointerup", onPointerUp);
       viewport.removeEventListener("pointercancel", onPointerUp);
+      cancelWheel();
       viewport.removeEventListener("wheel", onWheel, { passive: false });
       viewport.removeEventListener("keydown", onViewportKeyDown);
       viewport.removeEventListener("contextmenu", onContextMenu);

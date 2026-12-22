@@ -143,6 +143,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   ];
 
   var CSS_TEXT = [
+    ".sc-root * { -webkit-user-select:none; user-select:none; }",
+    ".sc-root :is(input,textarea,[contenteditable=true]) { -webkit-user-select:text; user-select:text; }",
+    ".sc-root iframe,.sc-root img { -webkit-user-drag:none; }",
     ".sc-root {",
     "  position: relative;",
     "  width: 100%;",
@@ -388,8 +391,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     "  box-shadow: 0 16px 38px rgba(31, 29, 26, 0.18), 0 2px 8px rgba(31, 29, 26, 0.08);",
     "  backdrop-filter: blur(14px);",
     "  -webkit-backdrop-filter: blur(14px);",
-    "  -webkit-user-select: text;",
-    "  user-select: text;",
+
     "}",
     ".sc-comment-editor-head {",
     "  display: flex;",
@@ -4681,8 +4683,13 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     }
 
     // Wheel zoom at pointer
+    var wheelFrame = null, wheelZoom, wheelX, wheelY;
+    function cancelWheel() {
+      if (wheelFrame !== null) cancelAnimationFrame(wheelFrame);
+      wheelFrame = null;
+    }
     function onWheel(e) {
-      if (destroyed || !isVisible()) return;
+      if (destroyed || (wheelFrame === null && !isVisible())) return;
       e.preventDefault();
       e.stopPropagation();
 
@@ -4702,7 +4709,13 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       var sensitivity = e.ctrlKey || e.metaKey ? 0.0085 : 0.0018;
       var exponent = clamp(-delta * sensitivity, -0.45, 0.45);
       var factor = Math.exp(exponent);
-      zoomAt(e.clientX, e.clientY, view.zoom * factor, false);
+      wheelX = e.clientX;
+      wheelY = e.clientY;
+      wheelZoom = clamp((wheelFrame === null ? view.zoom : wheelZoom) * factor, MIN_ZOOM, MAX_ZOOM);
+      if (wheelFrame === null) wheelFrame = requestAnimationFrame(function () {
+        wheelFrame = null;
+        zoomAt(wheelX, wheelY, wheelZoom, false);
+      });
     }
 
     // Viewport keyboard shortcuts
@@ -5050,6 +5063,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       var nextProject = project || null;
       var nextProjectId = nextProject && nextProject.id !== undefined ? String(nextProject.id) : null;
       var projectChanged = nextProjectId !== currentProjectId;
+      if (projectChanged) cancelWheel();
 
       if (projectChanged) {
         if (editingComment) closeCommentEditor(true);
@@ -5238,6 +5252,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       viewport.removeEventListener("pointermove", onPointerMove);
       viewport.removeEventListener("pointerup", onPointerUp);
       viewport.removeEventListener("pointercancel", onPointerUp);
+      cancelWheel();
       viewport.removeEventListener("wheel", onWheel, { passive: false });
       viewport.removeEventListener("keydown", onViewportKeyDown);
       viewport.removeEventListener("contextmenu", onContextMenu);
@@ -5299,6 +5314,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   const css = document.createElement('style');
   css.textContent = `
   dialog.rv{position:fixed;inset:0;margin:auto;padding:0;width:min(1440px,97%);height:94%;max-height:94%;max-width:97%;border:1px solid #ccc6ba;border-radius:16px;background:#fcfaf6;color:#302d28;font:13px system-ui;overflow:hidden}
+  dialog.rv,.rv *{-webkit-user-select:none;user-select:none}
+  .rv iframe,.rv img{-webkit-user-drag:none}
+  .rv :is(input,textarea,[contenteditable=true]){-webkit-user-select:text;user-select:text}
   .rv [hidden]{display:none!important}
   .rv .rv-label{position:absolute;top:8px;left:8px;padding:4px 9px;border-radius:20px;box-shadow:0 1px 5px #0002;background:#fff;color:#302d28;pointer-events:none}
   .rv::backdrop{background:#17141188}
@@ -5616,6 +5634,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
         const pane=el(stage,'div','rv-pane');
         const sheet=el(pane,'div','rv-sheet');
         const node=preview({...item.a,versions:[item.v]});
+        if(node.srcdoc)node.srcdoc+='<style>*{-webkit-user-select:none!important;user-select:none!important}input,textarea,[contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}img,a{-webkit-user-drag:none}</style>';
         if(isImage(item.v.content)){
           hint.textContent='Images keep their original colors. Themes require HTML.';
         }else applyTheme(node,name,project.tokens||{});
@@ -5638,10 +5657,18 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       }
       position();if(!panel.hidden)settings();
     }
-    stage.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.002))};
+    let zoomFrame=null;
+    stage.ondragstart=stage.onselectstart=e=>e.preventDefault();
+    stage.onwheel=e=>{
+      e.preventDefault();
+      state.zoom=Math.min(12,Math.max(.25,state.zoom*Math.exp(-e.deltaY*.002)));
+      if(zoomFrame===null)zoomFrame=requestAnimationFrame(()=>{zoomFrame=null;position()});
+    };
     stage.onpointerdown=e=>{
       if(drag||e.target.closest('button'))return;
+      e.preventDefault();
       if(e.target===divider&&divider){
+        divider.focus?.({preventScroll:true});
         const bounds=stage.getBoundingClientRect();
         drag={id:e.pointerId,slider:true,x:e.clientX,start:state.split,w:bounds.width};
         stage.setPointerCapture(e.pointerId);
@@ -5714,6 +5741,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     const resize=new ResizeObserver(position);resize.observe(stage);
     if(inlineRoot)resize.observe(inlineRoot);
     dialog.onclose=()=>{
+      if(zoomFrame!==null){cancelAnimationFrame(zoomFrame);remember()}
       finishDrag();resize.disconnect();dialog.remove();
       if(board){board.inert=false;board.style.visibility='';if(navigator.userActivation?.isActive)board.querySelector('.sc-viewport')?.focus({preventScroll:true})}
     };
