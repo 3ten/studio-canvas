@@ -2,6 +2,10 @@ const assert=require('node:assert/strict');
 class Element {
   constructor(tagName){Object.assign(this,{tagName,style:{},children:[],dataset:{},clientWidth:1200,clientHeight:800})}
   append(child){this.children.push(child)}
+  insertBefore(child,before){
+    this.children=this.children.filter(c=>c!==child);
+    this.children.splice(this.children.indexOf(before),0,child);
+  }
   add(child){this.append(child)}
   replaceChildren(...children){this.children=children}
   setAttribute(name,value){this[name]=value}
@@ -41,7 +45,13 @@ assert.equal(sheets()[0].style.transform,transform);
 assert.equal(project.artifacts.length,1);
 assert.equal(project.artifacts[0].versions.length,1);
 const mode=find(n=>n.className==='rv-mode')[0];
-mode.value='wipe';mode.onchange();assert.equal(find(n=>n.role==='slider').length,1);
+const modes=find(n=>n.className==='rv-modes')[0].children;
+assert.equal(modes[3]['aria-pressed'],'true');
+assert.equal(modes[4].hidden,true);
+assert.equal(find(n=>n.className==='rv-versions')[0].children[0].hidden,true);
+modes[2].onclick();
+assert.equal(modes[2]['aria-pressed'],'true');
+assert.equal(find(n=>n.role==='slider').length,1);
 const stage=find(n=>n.className==='rv-stage')[0],slider=find(n=>n.role==='slider')[0];
 let paints=0,reads=0,queued,writes=0;
 global.requestAnimationFrame=fn=>{paints++;queued=fn;return paints};
