@@ -110,7 +110,7 @@
   @media(max-width:760px){.sc-choice span{display:none}}
   dialog.rv[open]{background:#f6f2ea radial-gradient(#dfd8cc 1px,transparent 1.2px) 0 0/19px 19px;container-type:inline-size}
   dialog.rv .rv-top,dialog.rv .rv-palette{
-    position:relative;z-index:6;flex:none;align-self:center;width:fit-content;box-sizing:border-box;
+    position:relative;z-index:6;flex:none;align-self:center;width:min(860px,calc(100% - 20px));box-sizing:border-box;
     max-width:calc(100% - 20px);margin:10px auto 0;padding:5px;gap:4px;
     background:#fffdf9;border:1px solid #ded6ca;border-radius:15px;
     box-shadow:0 3px 10px #392a1710,0 1px 2px #392a170a;flex-wrap:nowrap
@@ -121,30 +121,49 @@
   dialog.rv .rv-top .rv-scale{order:2;margin:0;flex:none}
   dialog.rv .rv-top .sc-choice{order:1}
   dialog.rv .rv-top .rv-name{display:none}
-  dialog.rv .rv-top .rv-versions{display:flex;align-items:center;min-width:0;gap:2px;flex:1 1 auto}
+  dialog.rv .rv-top .rv-versions,dialog.rv .rv-top .rv-tools{display:flex;align-items:center;min-width:0;gap:2px;flex:1 1 0}
+  dialog.rv .rv-top .rv-tools{justify-content:flex-start}
+  dialog.rv .rv-top .rv-tools .rv-scale{margin-left:auto}
+  dialog.rv .rv-top .rv-tools .sc-choice{padding:5px 6px;gap:5px}
+  dialog.rv .rv-top .rv-tools .rv-scale button:nth-child(2){width:49px;font-variant-numeric:tabular-nums}
+  dialog.rv .rv-top .rv-versions button,dialog.rv .rv-top .rv-tools button:not(.sc-choice){display:grid;place-items:center;padding:0}
+  dialog.rv .rv-top .rv-versions button{width:28px;background:transparent}
+  dialog.rv .rv-top .rv-versions button:hover,dialog.rv .rv-top .rv-tools button:hover{background:#f3eee6}
+  dialog.rv .rv-top .rv-versions select:last-child{max-width:100%}
   dialog.rv .rv-top .rv-versions select{flex:1 1 auto;min-width:0;max-width:210px;text-overflow:ellipsis;field-sizing:content;background-color:transparent;font-weight:550}
   dialog.rv .rv-top .rv-versions select:hover{background-color:#f5efe7}
   dialog.rv .rv-top .rv-versions button{flex:none}
   .rv .rv-modes{display:flex;flex:none;background:#f3eee6;border-radius:10px;padding:3px;gap:1px}
-  dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{display:grid;place-items:center;padding:0;width:31px;height:28px;min-height:0;background:transparent;color:#70695f}
+  dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{display:grid;place-items:center;padding:0;width:34px;height:30px;min-height:0;background:transparent;color:#70695f}
   dialog.rv .rv-modes button:hover{background:#eae2d7}
   dialog.rv .rv-modes button[aria-pressed=true]{background:#fff;color:#b24524;box-shadow:0 1px 3px #4d301a24}
-  dialog.rv .rv-palette{margin:7px auto 3px;border-radius:22px;flex-wrap:wrap;justify-content:center}
+  dialog.rv .rv-palette{margin:7px auto 3px;border-radius:15px;flex-wrap:wrap;justify-content:center}
   dialog.rv .rv-palette .rv-count:empty{display:none}
   dialog.rv .rv-palette .rv-count{margin:0 6px}
   dialog.rv .rv-stage{margin-top:5px}
   dialog.rv:has(.rv-stage[data-dark=true]){background:#282828}
   dialog.rv .rv-versions select:focus:not(:focus-visible){outline:none}
-  @container(max-width:810px){.rv-top .sc-choice span{display:none}}
-  @container(max-width:640px){
-    dialog.rv .rv-top{flex-wrap:wrap;justify-content:center;width:min(420px,calc(100% - 12px));max-width:calc(100% - 12px);margin-top:6px}
-    dialog.rv .rv-top .rv-versions{flex-basis:calc(100% - 40px)}
-    dialog.rv .rv-top .rv-close{order:0}
-    dialog.rv .rv-top .rv-modes{order:1}
-    dialog.rv .rv-top .sc-choice{padding:4px}
-    dialog.rv .rv-top .sc-choice:after{display:none}
+  dialog.rv .rv-palette button{flex:1 1 0;justify-content:center;border-radius:10px}
+  dialog.rv .rv-palette button[aria-pressed=true]{border-radius:10px}
+  dialog.rv .rv-palette .rv-count{flex-basis:100%;text-align:center}
+  @container(max-width:875px){.rv-top .sc-choice span{display:none}}
+  @container(max-width:730px){dialog.rv .rv-top .rv-tools .sc-choice:after{display:none}}
+  @container(max-width:700px){
+    dialog.rv .rv-top,dialog.rv .rv-palette{width:calc(100% - 12px);max-width:calc(100% - 12px)}
+    dialog.rv .rv-top{flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+    dialog.rv .rv-top .rv-versions{flex-basis:100%}
+    dialog.rv .rv-top .rv-tools{flex:auto}
+    dialog.rv .rv-top .rv-tools .sc-choice{padding:3px}
     dialog.rv .rv-top .rv-scale{padding-left:2px}
-    dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{width:26px}
+    dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{width:28px}
+  }
+  @container(max-width:480px){
+    dialog.rv .rv-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    dialog.rv .rv-palette .rv-count{grid-column:1/-1}
+    dialog.rv .rv-top .rv-tools{gap:0}
+    dialog.rv .rv-top .rv-tools .rv-close{width:25px}
+    dialog.rv .rv-top .rv-tools .rv-scale button:nth-child(2){width:42px}
+    dialog.rv .rv-modes button,dialog.rv .rv-modes button[aria-pressed=true]{width:24px}
   }
   `;
   document.head.append(css);
@@ -308,29 +327,36 @@
     const switcher=el(bar,'div','rv-modes');
     switcher.setAttribute('role','group');switcher.setAttribute('aria-label','View mode');
     const paths={
-      play:'M6 4l13 8-13 8z',
-      side:'M3 5h7v14H3zM14 5h7v14h-7z',
-      wipe:'M8 5H3v14h5m8 0h5V5h-5M12 2v20M9 10h6v4H9z',
-      themes:'M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h2c6 0 5-12-5-12zM7 12h.5M10 8h.5M15 8h.5',
-      diff:'M3 4h12v12H3zM9 16v4h12V8h-6'
+      play:'M6 5.7a1.6 1.6 0 0 1 2.4-1.4l11 6.3a1.6 1.6 0 0 1 0 2.8l-11 6.3A1.6 1.6 0 0 1 6 18.3Z',
+      side:'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM12 4v16',
+      wipe:'M12 2v20M7 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2m10-14h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M7 10v4m10-4v4',
+      themes:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 3a9 9 0 0 1 0 18Z',
+      diff:'M14 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2ZM10 10h9a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2Z',
+      swap:'M3 8h17l-4-4M21 16H4l4 4',
+      close:'M6 6l12 12M18 6 6 18',minus:'M5 12h14',plus:'M5 12h14M12 5v14'
     };
+    function glyph(btn,id,label){
+      btn.title=label;btn.setAttribute('aria-label',label);
+      const fill=id==='themes'||id==='play'?'currentColor':'none';
+      btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="'+fill+'" fill-rule="evenodd" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
+      return btn;
+    }
     const modeButtons=modes.map(([id,text])=>{
       const btn=button(switcher,'',()=>setMode(id));
-      btn.title=text.replace('▷ ','');btn.setAttribute('aria-label',btn.title);
-      btn.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
-      return btn;
+      return glyph(btn,id,text.replace('▷ ',''));
     });
+    const tools=el(bar,'div','rv-tools');
     const devices={auto:null,phone:[390,844],tablet:[820,1180],desktop:[1440,900]};
     if(!Object.hasOwn(devices,state.device))state.device='auto';
-    const device=select(bar,'Device',[['auto','Original'],['phone','Phone'],['tablet','Tablet'],['desktop','Desktop']],state.device,v=>{state.device=v;reset();draw()});
-    const single=select(bar,'Theme',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
+    const device=select(tools,'Device',[['auto','Original'],['phone','Phone'],['tablet','Tablet'],['desktop','Desktop']],state.device,v=>{state.device=v;reset();draw()});
+    const single=select(tools,'Theme',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
     enhancePicker(device,()=>project,k=>{
       const base=proto||state.mode==='themes'?b.a:a.a;
       return (devices[k]||[base.layout?.w||960,base.layout?.h||640]).join(' × ');
     });
     enhancePicker(single,()=>project);
-    const magnify=el(bar,'div','rv-scale');
-    button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Close comparison');
+    const magnify=el(tools,'div','rv-scale');
+    glyph(button(tools,'',()=>dialog.close(),'rv-close'),'close','Close comparison');
     const picks=el(bar,'div','rv-versions');
     bar.insertBefore(picks,switcher);
     const groups=[...new Set(project.artifacts.map(f=>f.section?.name).filter(Boolean))];
@@ -345,7 +371,7 @@
     const variants=()=>items.map(({a,v,i})=>[v.id,(a.section?a.section.name+' / ':'')+a.title+' · '+(requested?'#'+v.id:'v'+(i+1))+' · '+(labels[v.status]||labels.draft)]);
     const left=select(picks,'Left',variants(),a.v.id,v=>{a=get(v);draw()});
     left.className='rv-pick';
-    const swap=button(picks,'⇄',()=>{[a,b]=[b,a];draw()});
+    const swap=glyph(button(picks,'',()=>{[a,b]=[b,a];draw()}),'swap','Swap frames');
     const right=select(picks,'Right',variants(),b.v.id,v=>{b=get(v);draw()});
     right.className='rv-pick';
     const palette=el(dialog,'div','rv-row');palette.className='rv-row rv-palette';
@@ -359,9 +385,9 @@
     palette.setAttribute('role','group');palette.setAttribute('aria-label','Themes to compare');
     const stage=el(dialog,'div','rv-stage');
     const controls=el(dialog,'div','rv-row');
-    button(magnify,'−',()=>scale(.8));
+    glyph(button(magnify,'',()=>scale(.8)),'minus','Zoom out');
     const pct=button(magnify,'100%',()=>{reset();position()});
-    button(magnify,'+',()=>scale(1.25));
+    glyph(button(magnify,'',()=>scale(1.25)),'plus','Zoom in');
     pct.title='Fit to view';
     const hint=el(controls,'span');
     const panel=el(dialog,'div','rv-side');panel.hidden=true;

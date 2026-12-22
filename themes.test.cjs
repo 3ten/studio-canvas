@@ -35,7 +35,7 @@ for(const [i,name] of ['light','green','black'].entries()){
   const doc=sheets()[i].children[0].srcdoc;
   assert.ok(doc.includes('dataset.theme="'+name+'"')&&doc.endsWith('</script>'));
 }
-click('Green');click('+');
+click('Green');find(n=>n.title==='Zoom in')[0].onclick();
 assert.equal(sheets().length,2);
 assert.equal(new Set(sheets().map(n=>n.style.transform)).size,1);
 const transform=sheets()[0].style.transform;
