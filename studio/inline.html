@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
-<style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);--bg-ivory:#f6f2ea;--ink:#1f1d1a;color-scheme:light}
+<!doctype html><html lang="en" data-host="auto"><meta charset="utf-8">
+<style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);}
 pre{white-space:pre-wrap;padding:16px}
 @media(max-width:480px){#board{height:450px}}
 @media(min-width:760px){#board{height:clamp(710px,72vw,1000px)}}
@@ -26,15 +26,27 @@ html[data-host]{
  --line:var(--color-border-primary,color-mix(in srgb,var(--fg) 18%,var(--paper)));
  --tone:var(--color-ring-primary,var(--fg));
  --dots:color-mix(in srgb,var(--fg) 14%,transparent);
- --border:var(--line);--foreground:var(--fg);--accent:var(--tone);
+ --accent:var(--tone);
  color:var(--fg);background:var(--paper)
 }
+/* HTML viewers inject these tokens directly. MCP appearance replaces auto. */
+html[data-host=auto]{
+ color-scheme:light dark;
+ --paper:var(--background,Canvas);
+ --surface:var(--card,color-mix(in srgb,var(--paper) 95%,var(--fg)));
+ --soft:var(--muted,var(--secondary,color-mix(in srgb,var(--paper) 89%,var(--fg))));
+ --fg:var(--foreground,CanvasText);
+ --dim:var(--muted-foreground,color-mix(in srgb,var(--fg) 67%,var(--paper)));
+ --line:var(--border,color-mix(in srgb,var(--fg) 18%,var(--paper)));
+ --tone:var(--ring,var(--fg))
+}
+html[data-host] :is(#studio-stage,#studio-footer){--border:var(--line);--foreground:var(--fg)}
 html[data-host] #studio-stage :is(.rv-sheet,.sc-frame iframe){color-scheme:light}
-html[data-host] #board{--bg-ivory:var(--paper);--ink:var(--fg);color-scheme:inherit}
+html[data-host] #board{--bg-ivory:var(--paper);--ink:var(--fg);--ink-muted:var(--dim);--bg-surface:var(--surface);color-scheme:inherit}
 html[data-host] #studio-stage :is(.sc-root,.sc-viewport,.rv-stage){background-color:var(--paper);color:var(--fg)}
 html[data-host] #studio-stage .sc-grid{background-image:radial-gradient(circle,var(--dots) 1.35px,transparent 1.65px),radial-gradient(circle,var(--dots) 1px,transparent 1.3px)}
 html[data-host] #studio-stage :is(dialog.rv,.rv-pane){background:var(--paper) radial-gradient(var(--dots) 1px,transparent 1.2px) 0 0/19px 19px;color:var(--fg);border-color:var(--line)}
-html[data-host] #studio-stage :is(.sc-hud-project,.sc-toolbar,.sc-context-bar,.sc-review-menu,.sc-options,.sc-comment-editor,.sc-comment-textarea,.sc-empty-card,.rv-top,.rv-palette,.rv-label,.rv-side,.rv-side input,.rv-side select,.rv-stage+.rv-row){
+html[data-host] #studio-stage :is(.sc-hud-project,.sc-toolbar,.sc-context-bar,.sc-review-menu,.sc-options,.sc-comment-chip,.sc-comment-editor,.sc-comment-textarea,.sc-empty-card,.rv-top,.rv-palette,.rv-label,.rv-side,.rv-side input,.rv-side select,.rv-stage+.rv-row){
  background:var(--surface);color:var(--fg);border-color:var(--line)
 }
 html[data-host] #studio-stage :is(.sc-frame-title,.sc-hud-project-name,.sc-comment-editor-title,.rv-row select,.rv-row button,.sc-options button,.sc-review-menu button,.sc-btn:not(.sc-btn-accent)){color:var(--fg)}

@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
-<style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);--bg-ivory:#f6f2ea;--ink:#1f1d1a;color-scheme:light}
+<!doctype html><html lang="en" data-host="auto"><meta charset="utf-8">
+<style>[hidden]{display:none!important}#board{height:510px;border-radius:var(--radius);}
 pre{white-space:pre-wrap;padding:16px}
 @media(max-width:480px){#board{height:450px}}
 @media(min-width:760px){#board{height:clamp(710px,72vw,1000px)}}
@@ -16,6 +16,50 @@ html.embedded,html.embedded body{height:100%}
 #studio-stage>dialog.rv{position:static;inset:auto;z-index:1;margin:0;width:auto;height:auto;max-height:none;max-width:none;min-height:0;min-width:0;align-self:stretch;justify-self:stretch;box-sizing:border-box;contain:size;outline:none}
 html.embedded #studio-stage{height:calc(100% - 82px);grid-template-rows:minmax(0,1fr)}
 html.embedded #studio-stage #board{height:auto}
+/* Only the host chrome inherits the app palette. Artifacts have separate documents. */
+html[data-host]{
+ --paper:var(--color-background-primary,Canvas);
+ --surface:var(--color-background-secondary,color-mix(in srgb,Canvas 95%,CanvasText));
+ --soft:var(--color-background-tertiary,color-mix(in srgb,Canvas 89%,CanvasText));
+ --fg:var(--color-text-primary,CanvasText);
+ --dim:var(--color-text-secondary,color-mix(in srgb,var(--fg) 67%,var(--paper)));
+ --line:var(--color-border-primary,color-mix(in srgb,var(--fg) 18%,var(--paper)));
+ --tone:var(--color-ring-primary,var(--fg));
+ --dots:color-mix(in srgb,var(--fg) 14%,transparent);
+ --accent:var(--tone);
+ color:var(--fg);background:var(--paper)
+}
+/* HTML viewers inject these tokens directly. MCP appearance replaces auto. */
+html[data-host=auto]{
+ color-scheme:light dark;
+ --paper:var(--background,Canvas);
+ --surface:var(--card,color-mix(in srgb,var(--paper) 95%,var(--fg)));
+ --soft:var(--muted,var(--secondary,color-mix(in srgb,var(--paper) 89%,var(--fg))));
+ --fg:var(--foreground,CanvasText);
+ --dim:var(--muted-foreground,color-mix(in srgb,var(--fg) 67%,var(--paper)));
+ --line:var(--border,color-mix(in srgb,var(--fg) 18%,var(--paper)));
+ --tone:var(--ring,var(--fg))
+}
+html[data-host] :is(#studio-stage,#studio-footer){--border:var(--line);--foreground:var(--fg)}
+html[data-host] #studio-stage :is(.rv-sheet,.sc-frame iframe){color-scheme:light}
+html[data-host] #board{--bg-ivory:var(--paper);--ink:var(--fg);--ink-muted:var(--dim);--bg-surface:var(--surface);color-scheme:inherit}
+html[data-host] #studio-stage :is(.sc-root,.sc-viewport,.rv-stage){background-color:var(--paper);color:var(--fg)}
+html[data-host] #studio-stage .sc-grid{background-image:radial-gradient(circle,var(--dots) 1.35px,transparent 1.65px),radial-gradient(circle,var(--dots) 1px,transparent 1.3px)}
+html[data-host] #studio-stage :is(dialog.rv,.rv-pane){background:var(--paper) radial-gradient(var(--dots) 1px,transparent 1.2px) 0 0/19px 19px;color:var(--fg);border-color:var(--line)}
+html[data-host] #studio-stage :is(.sc-hud-project,.sc-toolbar,.sc-context-bar,.sc-review-menu,.sc-options,.sc-comment-chip,.sc-comment-editor,.sc-comment-textarea,.sc-empty-card,.rv-top,.rv-palette,.rv-label,.rv-side,.rv-side input,.rv-side select,.rv-stage+.rv-row){
+ background:var(--surface);color:var(--fg);border-color:var(--line)
+}
+html[data-host] #studio-stage :is(.sc-frame-title,.sc-hud-project-name,.sc-comment-editor-title,.rv-row select,.rv-row button,.sc-options button,.sc-review-menu button,.sc-btn:not(.sc-btn-accent)){color:var(--fg)}
+html[data-host] #studio-stage :is(.sc-frame-meta,.sc-hud-project-count,.sc-options small,.rv-row span){color:var(--dim)}
+html[data-host] #studio-stage :is(.rv-scale,.rv-row,.sc-separator,.rv-palette button){border-color:var(--line)}
+html[data-host] #studio-stage :is(.rv-modes,.rv-palette button,.rv-row:not(.rv-top) button,.sc-frame-badge,.sc-review-menu .sc-btn,.sc-options button:hover,.rv-row button:hover,.sc-btn:hover,.rv-row select:hover){background-color:var(--soft);color:var(--fg)}
+html[data-host] #studio-stage :is(.sc-choice:hover,.sc-choice[aria-expanded=true]){background:var(--soft)!important}
+html[data-host] #studio-stage :is(.rv-modes button[aria-pressed=true],.rv-palette button[aria-pressed=true],.sc-btn[aria-pressed=true],.sc-options button[aria-checked=true]){
+ background:color-mix(in srgb,var(--tone) 17%,var(--surface));color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 55%,transparent)
+}
+html[data-host] #studio-stage .rv-palette button[aria-pressed=true]:after{border-color:currentColor}
+html[data-host] #studio-stage .sc-options button[role=menuitem]:before{background:var(--line)}
+html[data-host=dark] #studio-stage .rv-row select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23ccc' stroke-width='1.5'/%3E%3C/svg%3E")}
 html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:minmax(0,1fr)}#studio-stage #board{height:auto}#studio-footer{display:none!important}body{font-family:system-ui}</style>
 <div id="studio-stage"><div id="board"></div></div>
 <div id="studio-footer" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;font-size:12px">
@@ -5489,8 +5533,8 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   .sc-choice:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg);margin:0 2px}
   .sc-choice:is(:hover,[aria-expanded=true]){background:#eee5d9!important}
   .sc-choice svg,.sc-options svg{display:block;width:18px;height:18px;flex:none}
-  .sc-options[popover]{position:fixed;inset:auto;margin:0;padding:5px;width:min(224px,94vw);border:1px solid #ded5c9;border-radius:13px;background:#fffdf9;color:#38312b;box-shadow:0 10px 32px #38261222,0 2px 6px #3826120b;overflow:auto;box-sizing:border-box}
-  .sc-options[popover] button{display:flex;align-items:center;gap:10px;width:100%;height:39px;padding:0 10px;text-align:left;background:transparent;border:0;border-radius:8px;font:500 12px system-ui;color:inherit}
+  .sc-options[popover]{position:fixed;inset:auto;margin:0;padding:5px;width:min(224px,94vw);border:1px solid #ded5c9;border-radius:13px;background:#fffdf9;color:#38312b;box-shadow:0 10px 32px #38261222,0 2px 6px #3826120b;overflow:auto;scrollbar-width:thin;box-sizing:border-box}
+  .sc-options[popover] button{display:flex;flex-flow:row nowrap;white-space:nowrap;box-sizing:border-box;align-items:center;gap:10px;width:100%;height:39px;padding:0 10px;text-align:left;background:transparent;border:0;border-radius:8px;font:500 12px system-ui;color:inherit}
   .sc-options[popover] button:is(:hover,:focus-visible){background:#f4efe8}
   .sc-options[popover] button[aria-checked=true]{background:#f9ebe3;color:#9e4023}
   .sc-options button:after{content:"";width:9px;height:5px;flex:none}
@@ -5519,9 +5563,9 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   dialog.rv .rv-top .rv-tools .rv-scale{margin-left:auto}
   dialog.rv .rv-top .rv-tools .sc-choice{padding:5px 6px;gap:5px}
   dialog.rv .rv-top .rv-tools .rv-scale button:nth-child(2){width:49px;font-variant-numeric:tabular-nums}
-  dialog.rv .rv-top .rv-versions button,dialog.rv .rv-top .rv-tools button:not(.sc-choice){display:grid;place-items:center;padding:0}
+  dialog.rv .rv-top .rv-versions button,dialog.rv .rv-top .rv-tools :is(.rv-scale button,.rv-close){display:grid;place-items:center;padding:0}
   dialog.rv .rv-top .rv-versions button{width:28px;background:transparent}
-  dialog.rv .rv-top .rv-versions button:hover,dialog.rv .rv-top .rv-tools button:hover{background:#f3eee6}
+  dialog.rv .rv-top .rv-versions button:hover,dialog.rv .rv-top .rv-tools :is(.rv-scale button,.rv-close):hover{background:#f3eee6}
   dialog.rv .rv-top .rv-versions select:last-child{max-width:100%}
   dialog.rv .rv-top .rv-versions select{flex:1 1 auto;min-width:0;max-width:210px;text-overflow:ellipsis;field-sizing:content;background-color:transparent;font-weight:550}
   dialog.rv .rv-top .rv-versions select:hover{background-color:#f5efe7}
@@ -6155,7 +6199,18 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
 
 const project={"id":1,"name":"Forma","viewScope":"demo","revision":0,"marks":[],"artifacts":[{"id":1,"title":"Before","kind":"html","layout":{"x":0,"y":0,"w":470,"h":710},"versions":[{"id":1,"status":"draft","content":"<style>*{box-sizing:border-box}body{margin:0;padding:32px;background:var(--studio-bg,#efeee9);color:var(--studio-text,#554f49);font:18px system-ui;--a:var(--studio-accent,#425cda);--s:var(--studio-surface,white)}header,article,nav,footer{display:flex;align-items:center;justify-content:space-between}b{font-size:23px}small{opacity:.7}h1{font-size:38px;letter-spacing:-1.6px;margin:36px 0 16px}nav,section{border-radius:20px;background:var(--s);padding:10px}nav div{display:grid;text-align:center;padding:11px 14px;gap:7px;font-weight:600;border-radius:13px}nav div:nth-child(3),button{background:#dfdedb;color:#39332d}html.dark :is(button,nav div:nth-child(3)){color:black}section{margin:20px 0;padding:0 20px}article{padding:21px 0;gap:15px;border-bottom:1px solid #80808030}article:last-child{border:0}article div{flex:1;display:grid;gap:6px}em{background:color-mix(in srgb,var(--a) 13%,transparent);color:var(--a);padding:12px;border-radius:50%;font:600 16px system-ui}i{color:var(--a)}button{border:0;border-radius:14px;padding:17px;font:600 18px system-ui;width:100%}footer{margin-top:22px;font-size:15px}</style><header><b><i>◈</i> Forma</b><small>Studio 01</small></header><h1>September 16</h1><nav><div><small>M</small>14</div><div><small>T</small>15</div><div><small>W</small>16</div><div><small>T</small>17</div><div><small>F</small>18</div><div><small>S</small>19</div><div><small>S</small>20</div></nav><section><article><em>JD</em><div><strong>Design review</strong><small>09:30 · 45 min</small></div><i>↗</i></article><article><em>AM</em><div><strong>User interviews</strong><small>11:00 · 45 min</small></div><i>↗</i></article><article><em>KS</em><div><strong>Sprint planning</strong><small>14:00 · 45 min</small></div><i>↗</i></article></section><button>＋ Add</button><footer>3 meetings <small>2h 15m</small></footer>"}]},{"id":2,"title":"After","kind":"html","layout":{"x":540,"y":0,"w":470,"h":710},"versions":[{"id":2,"status":"review","content":"<style>*{box-sizing:border-box}body{margin:0;padding:32px;background:var(--studio-bg,#f6f7fa);color:var(--studio-text,#192236);font:18px system-ui;--a:var(--studio-accent,#425cda);--s:var(--studio-surface,white)}header,article,nav,footer{display:flex;align-items:center;justify-content:space-between}b{font-size:23px}small{opacity:.7}h1{font-size:38px;letter-spacing:-1.6px;margin:36px 0 16px}nav,section{border-radius:20px;background:var(--s);padding:10px}nav div{display:grid;text-align:center;padding:11px 14px;gap:7px;font-weight:600;border-radius:13px}nav div:nth-child(3),button{background:var(--a);color:white}html.dark :is(button,nav div:nth-child(3)){color:black}section{margin:20px 0;padding:0 20px}article{padding:21px 0;gap:15px;border-bottom:1px solid #80808030}article:last-child{border:0}article div{flex:1;display:grid;gap:6px}em{background:color-mix(in srgb,var(--a) 13%,transparent);color:var(--a);padding:12px;border-radius:50%;font:600 16px system-ui}i{color:var(--a)}button{border:0;border-radius:14px;padding:17px;font:600 18px system-ui;width:100%}footer{margin-top:22px;font-size:15px}</style><header><b><i>◈</i> Forma</b><small>Studio 01</small></header><h1>September 16</h1><nav><div><small>M</small>14</div><div><small>T</small>15</div><div><small>W</small>16</div><div><small>T</small>17</div><div><small>F</small>18</div><div><small>S</small>19</div><div><small>S</small>20</div></nav><section><article><em>JD</em><div><strong>Design review</strong><small>09:30 · 45 min</small></div><i>↗</i></article><article><em>AM</em><div><strong>User interviews</strong><small>11:00 · 45 min</small></div><i>↗</i></article><article><em>KS</em><div><strong>Sprint planning</strong><small>14:00 · 45 min</small></div><i>↗</i></article></section><button>＋ New event</button><footer>3 meetings <small>2h 15m</small></footer>"}]}]};
 let sync;
+function applyHostTheme({theme,colors}){
+ if(!['light','dark'].includes(theme))return;
+ const root=document.documentElement;
+ root.dataset.host=theme;root.style.colorScheme=theme;
+ for(const name of ['background-primary','background-secondary','background-tertiary','text-primary','text-secondary','border-primary','ring-primary']){
+   const key='--color-'+name,value=colors?.[key];
+   if(typeof value==='string'&&CSS.supports('color',value))root.style.setProperty(key,value);
+   else root.style.removeProperty(key);
+ }
+}
 addEventListener('message',e=>{
+ if(e.source===parent&&parent!==window&&e.data?.studio==='appearance')return applyHostTheme(e.data);
  if(e.source===parent&&parent!==window&&e.data?.studio==='embedded')document.documentElement.classList.add('embedded');
  if(e.source!==parent||parent===window||sync||e.data?.studio!=='ready'||e.data.canvas!==project.id)return;
  project.live=e.data.socket?{...e.data.socket,fallback:e.data.fallback}:{bridge:true,key:'mcp-'+project.viewScope};

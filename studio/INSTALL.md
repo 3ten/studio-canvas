@@ -8,7 +8,7 @@ npx --yes github:3ten/studio-canvas init
 
 Команда загружает бинарник, сверяет SHA-256 и добавляет studio_canvas в обнаруженные конфигурации Claude Code, Claude Desktop, Codex, Cursor, VS Code, Antigravity, Gemini CLI, Windsurf и OpenCode. После установки перезапустите нужный клиент. Если он запрашивает доверие к локальному серверу, проверьте путь к программе.
 
-Для установки без Git используйте `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.2.1/studio-canvas-2.2.1.tgz init`. Для установки без Node.js скачайте подходящий бинарник из Releases и зарегистрируйте его с аргументом mcp.
+Для установки без Git используйте `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.2.2/studio-canvas-2.2.2.tgz init`. Для установки без Node.js скачайте подходящий бинарник из Releases и зарегистрируйте его с аргументом mcp.
 
 ## Параметры
 

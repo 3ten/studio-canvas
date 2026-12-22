@@ -31,7 +31,7 @@ The installer finds user configuration files for Claude Code, Claude Desktop, Co
 - Preview with `init --dry-run` or restrict to `init --clients=codex,cursor`.
 - Pin a directory with `init --root="/absolute/project/path"`. Otherwise the working directory and closest Git root identify the workspace. Claude Desktop defaults to the installation working directory, VS Code to the open folder. A home or filesystem root maps to an isolated inbox. This is path-based sharing on the same machine, not cloud sync.
 - Remove managed config entries with `uninstall`. Data and downloaded binaries are retained.
-- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.2.1/studio-canvas-2.2.1.tgz init`.
+- For a pinned version without Git use `npx --yes https://github.com/3ten/studio-canvas/releases/download/v2.2.2/studio-canvas-2.2.2.tgz init`.
 - To use without Node, download a native executable from Releases and register it with the argument `mcp`. On Unix run chmod +x first.
 
 ## Agents and CLI

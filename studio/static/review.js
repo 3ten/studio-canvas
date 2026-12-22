@@ -96,8 +96,8 @@
   .sc-choice:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg);margin:0 2px}
   .sc-choice:is(:hover,[aria-expanded=true]){background:#eee5d9!important}
   .sc-choice svg,.sc-options svg{display:block;width:18px;height:18px;flex:none}
-  .sc-options[popover]{position:fixed;inset:auto;margin:0;padding:5px;width:min(224px,94vw);border:1px solid #ded5c9;border-radius:13px;background:#fffdf9;color:#38312b;box-shadow:0 10px 32px #38261222,0 2px 6px #3826120b;overflow:auto;box-sizing:border-box}
-  .sc-options[popover] button{display:flex;align-items:center;gap:10px;width:100%;height:39px;padding:0 10px;text-align:left;background:transparent;border:0;border-radius:8px;font:500 12px system-ui;color:inherit}
+  .sc-options[popover]{position:fixed;inset:auto;margin:0;padding:5px;width:min(224px,94vw);border:1px solid #ded5c9;border-radius:13px;background:#fffdf9;color:#38312b;box-shadow:0 10px 32px #38261222,0 2px 6px #3826120b;overflow:auto;scrollbar-width:thin;box-sizing:border-box}
+  .sc-options[popover] button{display:flex;flex-flow:row nowrap;white-space:nowrap;box-sizing:border-box;align-items:center;gap:10px;width:100%;height:39px;padding:0 10px;text-align:left;background:transparent;border:0;border-radius:8px;font:500 12px system-ui;color:inherit}
   .sc-options[popover] button:is(:hover,:focus-visible){background:#f4efe8}
   .sc-options[popover] button[aria-checked=true]{background:#f9ebe3;color:#9e4023}
   .sc-options button:after{content:"";width:9px;height:5px;flex:none}
@@ -126,9 +126,9 @@
   dialog.rv .rv-top .rv-tools .rv-scale{margin-left:auto}
   dialog.rv .rv-top .rv-tools .sc-choice{padding:5px 6px;gap:5px}
   dialog.rv .rv-top .rv-tools .rv-scale button:nth-child(2){width:49px;font-variant-numeric:tabular-nums}
-  dialog.rv .rv-top .rv-versions button,dialog.rv .rv-top .rv-tools button:not(.sc-choice){display:grid;place-items:center;padding:0}
+  dialog.rv .rv-top .rv-versions button,dialog.rv .rv-top .rv-tools :is(.rv-scale button,.rv-close){display:grid;place-items:center;padding:0}
   dialog.rv .rv-top .rv-versions button{width:28px;background:transparent}
-  dialog.rv .rv-top .rv-versions button:hover,dialog.rv .rv-top .rv-tools button:hover{background:#f3eee6}
+  dialog.rv .rv-top .rv-versions button:hover,dialog.rv .rv-top .rv-tools :is(.rv-scale button,.rv-close):hover{background:#f3eee6}
   dialog.rv .rv-top .rv-versions select:last-child{max-width:100%}
   dialog.rv .rv-top .rv-versions select{flex:1 1 auto;min-width:0;max-width:210px;text-overflow:ellipsis;field-sizing:content;background-color:transparent;font-weight:550}
   dialog.rv .rv-top .rv-versions select:hover{background-color:#f5efe7}
