@@ -2095,6 +2095,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     root.appendChild(projectHud);
     const themePicker=document.createElement("select");
     const themeKey=()=>viewPrefix+currentProjectId+":theme";
+    let lastTheme="";
     if(opts.review){
       const reviewButton=document.createElement("button");
       reviewButton.className="sc-btn";
@@ -2109,7 +2110,6 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       themePicker.add(new Option("Original",""));
       for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
       themePicker.add(new Option("Themes…","compare"));
-      let lastTheme="";
       themePicker.onfocus=()=>lastTheme=themePicker.value;
       themePicker.onchange=()=>{
         if(themePicker.value==="compare"){
@@ -2123,6 +2123,7 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
         update(currentProject);
       };
       group.append(themePicker,reviewButton);root.append(group);
+      window.studioThemes?.enhancePicker?.(themePicker,()=>currentProject);
     }
     root.appendChild(toastEl);
     root.appendChild(emptyEl);
@@ -5092,6 +5093,8 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
         peers.replaceChildren();
         themePicker.value="";
         try{themePicker.value=localStorage.getItem(themeKey())||""}catch{}
+        lastTheme=themePicker.value;
+        themePicker.refreshPicker?.();
         prevArtifactCount = 0;
         selectedMarkId = null;
         selectedIds = new Set();
@@ -5403,6 +5406,21 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   .rv .rv-palette .rv-count{margin-left:auto;font-size:11px}
   @media(max-width:610px){.rv .rv-palette{gap:4px;padding:6px}.rv .rv-palette button,.rv .rv-palette button[aria-pressed=true]{font-size:11px;gap:4px;padding:4px 7px}.rv .rv-palette button:before{width:14px;height:14px}}
   @media(max-width:390px){.rv .rv-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rv .rv-palette button{justify-content:center}.rv .rv-palette .rv-count{text-align:center;margin:0}}
+  .sc-review-menu select[hidden]{display:none!important}
+  .rv .rv-top button.sc-choice,.sc-review-menu button.sc-choice{display:flex;align-items:center;gap:7px;background:transparent;white-space:nowrap;flex:none;padding:5px 8px}
+  .sc-choice:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg);margin:0 2px}
+  .sc-choice:is(:hover,[aria-expanded=true]){background:#eee5d9!important}
+  .sc-choice svg,.sc-options svg{display:block;width:18px;height:18px;flex:none}
+  .sc-options[popover]{position:fixed;inset:auto;margin:0;padding:5px;width:min(224px,94vw);border:1px solid #ded5c9;border-radius:13px;background:#fffdf9;color:#38312b;box-shadow:0 10px 32px #38261222,0 2px 6px #3826120b;overflow:auto;box-sizing:border-box}
+  .sc-options[popover] button{display:flex;align-items:center;gap:10px;width:100%;height:39px;padding:0 10px;text-align:left;background:transparent;border:0;border-radius:8px;font:500 12px system-ui;color:inherit}
+  .sc-options[popover] button:is(:hover,:focus-visible){background:#f4efe8}
+  .sc-options[popover] button[aria-checked=true]{background:#f9ebe3;color:#9e4023}
+  .sc-options button:after{content:"";width:9px;height:5px;flex:none}
+  .sc-options button[aria-checked=true]:after{border:solid currentColor;border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
+  .sc-options small{margin-left:auto;font:11px system-ui;color:#776e64;font-variant-numeric:tabular-nums}
+  .sc-options svg{width:23px;height:23px}
+  @media(max-width:620px){.rv .rv-top .sc-choice{order:2}}
+  @media(max-width:760px){.sc-choice span{display:none}}
   `;
   document.head.append(css);
 
@@ -5432,7 +5450,77 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
   }
 
   const isImage=content=>/<img[^>]+src=["']data:image/i.test(content)&&!/<(?:button|main|section|nav|form)\b/i.test(content);
+  function enhancePicker(select,project,size){
+    if(!select.parentNode?.append || !select.showPopover)return;
+    const label=select.getAttribute('aria-label');
+    const trigger=document.createElement('button'),menu=document.createElement('div');
+    trigger.type='button';trigger.className='sc-choice';
+    trigger.setAttribute('aria-haspopup','menu');
+    trigger.setAttribute('aria-expanded','false');
+    menu.popover='auto';menu.className='sc-options';
+    menu.setAttribute('role','menu');menu.setAttribute('aria-label',label);
+    select.hidden=true;select.after(trigger,menu);
+    const paths={
+      auto:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+      phone:'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 19h2',
+      tablet:'M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2M11 19h2',
+      desktop:'M2 4h20v13H2zM12 17v4m-5 0h10',
+      compare:'M2 4h8v16H2zM14 4h8v16h-8z',
+      '':'M12 2 2 8l10 6 10-6zM2 12l10 6 10-6M2 16l10 6 10-6'
+    };
+    function icon(k){
+      if(Object.hasOwn(paths,k))return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>';
+      const [,bg,,ink,accent]=themes[k];
+      const tokens=k==='brand'?project()?.tokens:null;
+      const color=(key,fallback)=>/^#[0-9a-f]{6}$/i.test(tokens?.[key])?tokens[key]:fallback;
+      return '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="'+color('background',bg)+'"/><path d="M4.22 19.78 19.78 4.22A11 11 0 0 1 4.22 19.78" fill="'+color('ink',ink)+'"/><circle cx="12" cy="12" r="11" fill="none" stroke="#0002"/><circle cx="12" cy="12" r="4.6" stroke="white" fill="'+color('accent',accent)+'"/></svg>';
+    }
+    function sync(){
+      const opt=select.selectedOptions[0]||select.options[0];
+      trigger.hidden=select.hiddenByMode||false;
+      trigger.title=label+' · '+opt.text;
+      trigger.setAttribute('aria-label',label+', '+opt.text);
+      trigger.innerHTML=icon(opt.value)+'<span></span>';
+      trigger.lastChild.textContent=opt.text;
+    }
+    select.refreshPicker=sync;sync();
+    trigger.popoverTargetElement=menu;
+    menu.onbeforetoggle=e=>{
+      if(e.newState!=='open')return;
+      menu.replaceChildren();
+      for(const opt of select.options){
+        const row=document.createElement('button');
+        row.type='button';row.setAttribute('role','menuitemradio');
+        row.setAttribute('aria-checked',String(opt.selected));
+        row.innerHTML=icon(opt.value);row.append(opt.text);
+        const info=document.createElement('small');
+        info.textContent=size?.(opt.value)||'';row.append(info);
+        row.onclick=()=>{
+          menu.hidePopover();trigger.focus({preventScroll:true});
+          select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync();
+        };
+        menu.append(row);
+      }
+      const r=trigger.getBoundingClientRect();
+      menu.style.left=Math.max(4,Math.min(innerWidth-230,r.left))+'px';
+      menu.style.top=r.bottom+5+'px';
+      menu.style.maxHeight=Math.max(60,innerHeight-r.bottom-12)+'px';
+    };
+    menu.ontoggle=()=>{
+      const open=menu.matches(':popover-open');
+      trigger.setAttribute('aria-expanded',String(open));
+      if(open)menu.querySelector('[aria-checked=true]')?.focus();
+    };
+    menu.onkeydown=e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu.hidePopover();trigger.focus();return}
+      if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      const rows=[...menu.children],i=rows.indexOf(document.activeElement);
+      rows[e.key==='Home'?0:e.key==='End'?rows.length-1:(i+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus();
+    };
+  }
   window.studioThemes={
+    enhancePicker,
     entries:Object.entries(themes).map(([k,v])=>[k,v[0]]),
     apply(node,name,project,content){
       if(Object.hasOwn(themes,name)&&!isImage(content))applyTheme(node,name,project.tokens||{});
@@ -5490,8 +5578,14 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
     const modePicker=select(bar,'View mode',modes,'play',setMode);
     modePicker.className='rv-mode';
     const devices={auto:null,phone:[390,844],tablet:[820,1180],desktop:[1440,900]};
+    if(!Object.hasOwn(devices,state.device))state.device='auto';
     const device=select(bar,'Device',[['auto','Original'],['phone','Phone'],['tablet','Tablet'],['desktop','Desktop']],state.device,v=>{state.device=v;reset();draw()});
     const single=select(bar,'Theme',names.map(k=>[k,themes[k][0]]),state.theme,v=>{state.theme=v;draw()});
+    enhancePicker(device,()=>project,k=>{
+      const base=proto||state.mode==='themes'?b.a:a.a;
+      return (devices[k]||[base.layout?.w||960,base.layout?.h||640]).join(' × ');
+    });
+    enhancePicker(single,()=>project);
     const magnify=el(bar,'div','rv-scale');
     button(bar,'×',()=>dialog.close(),'rv-close').setAttribute('aria-label','Close comparison');
     const picks=el(dialog,'div','rv-row');
@@ -5607,9 +5701,10 @@ html,body,#studio-stage{height:100%;margin:0}#studio-stage{grid-template-rows:mi
       title.textContent=b.a.title;
       title.title=b.a.title+' · v'+(b.i+1)+' · '+(labels[b.v.status]||labels.draft);
       picks.hidden=items.length===1&&(proto||state.mode==='themes');
-      device.title='Device';single.title='Appearance';
+      device.refreshPicker?.();
       const multi=!proto&&state.mode==='themes';
-      single.hidden=multi||delta;
+      single.hiddenByMode=multi||delta;
+      if(single.refreshPicker)single.refreshPicker();else single.hidden=single.hiddenByMode;
       left.hidden=swap.hidden=multi||proto;
       palette.hidden=!multi;
       counter.textContent=state.compareThemes.length+' selected';

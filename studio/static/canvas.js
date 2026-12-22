@@ -2068,6 +2068,7 @@
     root.appendChild(projectHud);
     const themePicker=document.createElement("select");
     const themeKey=()=>viewPrefix+currentProjectId+":theme";
+    let lastTheme="";
     if(opts.review){
       const reviewButton=document.createElement("button");
       reviewButton.className="sc-btn";
@@ -2082,7 +2083,6 @@
       themePicker.add(new Option("Original",""));
       for(const [k,title] of window.studioThemes?.entries||[])themePicker.add(new Option(title,k));
       themePicker.add(new Option("Themes…","compare"));
-      let lastTheme="";
       themePicker.onfocus=()=>lastTheme=themePicker.value;
       themePicker.onchange=()=>{
         if(themePicker.value==="compare"){
@@ -2096,6 +2096,7 @@
         update(currentProject);
       };
       group.append(themePicker,reviewButton);root.append(group);
+      window.studioThemes?.enhancePicker?.(themePicker,()=>currentProject);
     }
     root.appendChild(toastEl);
     root.appendChild(emptyEl);
@@ -5065,6 +5066,8 @@
         peers.replaceChildren();
         themePicker.value="";
         try{themePicker.value=localStorage.getItem(themeKey())||""}catch{}
+        lastTheme=themePicker.value;
+        themePicker.refreshPicker?.();
         prevArtifactCount = 0;
         selectedMarkId = null;
         selectedIds = new Set();
